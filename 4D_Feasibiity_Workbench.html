@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>4D Feasibility Workbench</title>
+<style>
+:root{--ink:#16212c;--ink2:#5b6773;--paper:#f2eee4;--panel:#fffdf8;--line:#d9d1bf;--accent:#0f766e;--accent2:#0b5a54;--warn:#b45309;--bad:#b91c1c;--good:#15803d;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--sans:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:14px/1.45 var(--sans)}
+header{background:var(--ink);color:#f5f1e6;display:flex;align-items:center;gap:20px;padding:10px 20px;position:sticky;top:0;z-index:30;flex-wrap:wrap}
+header h1{margin:0;font-size:15px;letter-spacing:.06em}
+header h1 small{display:block;font-size:10.5px;font-weight:400;letter-spacing:.1em;opacity:.6;text-transform:uppercase;margin-top:1px}
+.steps{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.steps button{background:none;border:1px solid #435464;color:#cdd5dc;padding:6px 14px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer}
+.steps button.on{background:#f5f1e6;color:var(--ink);border-color:#f5f1e6;font-weight:600}
+.steps button:disabled{opacity:.35;cursor:not-allowed}
+main{max-width:1760px;margin:0 auto;padding:16px 20px 48px}
+.step{display:none}.step.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.grid2{display:grid;grid-template-columns:minmax(300px,5fr) minmax(320px,7fr);gap:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.muted{color:var(--ink2);font-size:12.5px}
+.err{color:var(--bad);font-size:13px}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:7px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--accent2)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--accent2);border:1px solid var(--accent)}
+.btn.ghost:hover{background:#e3efec}
+.btn.on{background:var(--warn);color:#fff;border-color:var(--warn)}
+.btn.sm{padding:4px 10px;font-size:12.5px;font-weight:500}
+.drop{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;border:2px dashed #b9b09a;border-radius:10px;padding:26px 12px;cursor:pointer;text-align:center;background:#faf6ec}
+.drop.hot{border-color:var(--accent);background:#e8f3f0}
+.drop span{font-size:12.5px;color:var(--ink2)}
+table.map,table.sum{width:100%;border-collapse:collapse;font-size:13px}
+table.map th,table.sum th{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);padding:4px 8px;border-bottom:1px solid var(--line)}
+table.map td,table.sum td{padding:5px 8px;border-bottom:1px solid #eee7d6;vertical-align:middle}
+table.sum td.n{font-family:var(--mono);font-size:12.5px;text-align:right}
+table.sum th:not(:first-child){text-align:right}
+table.map select{font:inherit;padding:3px 4px;max-width:240px}
+.badge{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.badge.ok{background:#dcf2e4;color:#14532d}.badge.warn{background:#fdecc8;color:#7c3d06}.badge.bad{background:#fbdcdc;color:#7f1d1d}.badge.mute{background:#ece6d6;color:#5b6773}
+.mono{font-family:var(--mono);font-size:12px}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+label.f{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+label.f input,label.f select{width:96px;font:inherit;padding:3px 5px;border:1px solid var(--line);border-radius:5px;background:#fff}
+label.f select{width:118px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.toolbar input[type=number]{width:96px;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:5px}
+.toolbar .sp{flex:1}
+.status{font:12px var(--mono);color:var(--ink2);min-height:18px;padding:4px 2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+canvas{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:6px}
+canvas.log{height:760px;cursor:grab}
+.s3{display:grid;grid-template-columns:350px 1fr;gap:14px;align-items:start}
+.ctrl{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto;padding-right:4px}
+.cg{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px 12px;margin-bottom:10px;display:grid;gap:7px}
+.cg h3{margin:0 0 2px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.sl label{display:flex;justify-content:space-between;font-size:13px}
+.sl output{font:12.5px var(--mono);color:var(--accent2)}
+.sl input{width:100%;accent-color:var(--accent)}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 11px}
+.kpi span{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+.kpi b{font:600 21px var(--mono)}.kpi i{display:block;font-style:normal;font-size:11.5px;color:var(--ink2)}
+.kpi.good b{color:var(--good)}.kpi.warn b{color:var(--warn)}.kpi.bad b{color:var(--bad)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:10px;flex-wrap:wrap}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;font:inherit;cursor:pointer;color:var(--ink2)}
+.tabs button.on{border-color:var(--accent);color:var(--ink);font-weight:600}
+.pane{display:none}.pane.on{display:block}
+.xpg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.xpg canvas{height:390px}
+.legend{font-size:12px;color:var(--ink2);margin-top:6px}
+.empty{padding:40px;text-align:center;color:var(--ink2)}
+#modal{position:fixed;inset:0;background:rgba(22,33,44,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+#modal.on{display:flex}
+#modal .box{background:var(--panel);border-radius:12px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px 22px}
+#modal h2{margin:0 0 8px;font-size:17px;text-transform:none;letter-spacing:0;color:var(--ink)}
+#modal ul{padding-left:18px;margin:6px 0}
+#modal code{font-family:var(--mono);font-size:12px;background:#efe9d9;padding:1px 5px;border-radius:4px}
+.warnbox{background:#fdecc8;border-left:4px solid var(--warn);padding:6px 10px;margin:8px 0;font-size:13px}
+@media(max-width:1100px){.grid2,.s3{grid-template-columns:1fr}.ctrl{position:static;max-height:none}.xpg{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>4D FEASIBILITY WORKBENCH<small>Well-log rock physics · Gassmann · time-lapse synthetics</small></h1>
+  <div class="steps">
+    <button data-step="1" class="on">1 · Load &amp; map logs</button>
+    <button data-step="2" disabled>2 · Target zone</button>
+    <button data-step="3" disabled>3 · 4D modelling &amp; QC</button>
+  </div>
+</header>
+<main>
+
+<!-- ============ STEP 1 ============ -->
+<section id="step1" class="step on">
+  <div class="grid2">
+    <div class="card">
+      <h2>Well log input</h2>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".las,.LAS,.csv,.txt,.tsv" hidden>
+        <b>Drop a LAS 2.0 or CSV file here</b>
+        <span>or click to browse · NULL values (−999.25) are handled · stays in your browser</span>
+      </label>
+      <div class="row">
+        <button class="btn ghost sm" id="demoFull">Demo well · full log suite</button>
+        <button class="btn ghost sm" id="demoSparse">Demo well · no density, no shear</button>
+      </div>
+      <div id="fileInfo" class="muted" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2>Derivation parameters</h2>
+      <div class="pgrid" id="pform"></div>
+      <div class="muted" style="margin-top:8px">Used only when a curve is missing and has to be created from the others. Leave GR min/max empty to auto-pick the 5th/95th percentiles.</div>
+    </div>
+  </div>
+  <div class="card" id="mapCard" hidden>
+    <h2>Curve identification · confirm or change</h2>
+    <table class="map" id="mapTable"></table>
+    <div class="row"><button class="btn" id="buildBtn">Review &amp; build working logs →</button><span id="buildErr" class="err"></span></div>
+  </div>
+</section>
+
+<!-- ============ STEP 2 ============ -->
+<section id="step2" class="step">
+  <div class="card">
+    <div class="toolbar">
+      <b>Target zone</b>
+      <label>Top <input type="number" id="zTop" step="any"></label>
+      <label>Base <input type="number" id="zBase" step="any"></label>
+      <span class="mono" id="zThk"></span>
+      <button class="btn ghost sm" id="pickTop">Click log to set top</button>
+      <button class="btn ghost sm" id="pickBase">Click log to set base</button>
+      <button class="btn ghost sm" id="suggest">Suggest sand</button>
+      <span class="sp"></span>
+      <button class="btn ghost sm" id="fitAll">Fit all</button>
+      <button class="btn ghost sm" id="fitZone">Fit zone</button>
+      <button class="btn" id="toStep3" disabled>Continue to 4D modelling →</button>
+    </div>
+    <div class="muted">Mouse wheel = zoom · drag = scroll depth · drag the red zone lines to adjust · dashed curves are derived, solid curves are measured.</div>
+    <div class="status" id="stIn"></div>
+    <canvas class="log" id="cIn"></canvas>
+  </div>
+</section>
+
+<!-- ============ STEP 3 ============ -->
+<section id="step3" class="step">
+  <div class="s3">
+    <div class="ctrl" id="ctrl"></div>
+    <div>
+      <div class="kpis" id="kpi"></div>
+      <div class="tabs" id="tabs">
+        <button data-t="logs" class="on">Logs · base vs monitor</button>
+        <button data-t="xp">QC crossplots</button>
+        <button data-t="syn">Synthetic seismic</button>
+        <button data-t="gath">Angle gathers</button>
+        <button data-t="sum">Summary</button>
+      </div>
+      <div class="pane on" data-p="logs">
+        <div class="status" id="stRes"></div>
+        <canvas class="log" id="cRes"></canvas>
+        <div class="legend">Between-curve fill: <span style="color:#dc2626">■ monitor lower than baseline</span> · <span style="color:#2563eb">■ monitor higher</span>. Yellow band with flat red lines = target zone.</div>
+      </div>
+      <div class="pane" data-p="xp">
+        <div class="toolbar">Colour by
+          <select id="cby"><option value="auto">Auto (per plot)</option><option>SW</option><option>VSH</option><option>PHIE</option><option>GR</option><option>DEPTH</option></select>
+          <label><input type="checkbox" id="vec" checked> shift vectors</label>
+          <span class="muted">● baseline · ◆ monitor · grey = samples outside the 4D-affected interval</span>
+        </div>
+        <div class="xpg"><canvas id="xp0"></canvas><canvas id="xp1"></canvas><canvas id="xp2"></canvas><canvas id="xp3"></canvas><canvas id="xp4"></canvas><canvas id="xp5"></canvas></div>
+      </div>
+      <div class="pane" data-p="syn">
+        <div class="toolbar"><canvas id="cWav" style="width:230px;height:74px"></canvas><span class="muted" id="synTxt"></span></div>
+        <canvas id="cSyn" style="height:720px"></canvas>
+      </div>
+      <div class="pane" data-p="gath"><canvas id="cGath" style="height:720px"></canvas></div>
+      <div class="pane" data-p="sum"><div class="card" id="sumBox"></div></div>
+      <div class="row"><button class="btn ghost sm" id="csv">Download results (CSV)</button></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<div id="modal"><div class="box" id="modalBox"></div></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   UTILITIES
+===================================================================== */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const fin=Number.isFinite;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const fmt=(v,d=2)=>fin(v)?v.toFixed(d):'–';
+const sm=v=>!fin(v)?'–':Math.abs(v)>=1000?v.toFixed(0):Math.abs(v)>=100?v.toFixed(1):Math.abs(v)>=10?v.toFixed(2):v.toFixed(3);
+const MONO='ui-monospace,Menlo,Consolas,monospace',SANS='system-ui,-apple-system,Segoe UI,sans-serif';
+function el(tag,attrs={},...kids){const e=document.createElement(tag);for(const k in attrs){if(k.startsWith('on'))e[k]=attrs[k];else if(k==='html')e.innerHTML=attrs[k];else e.setAttribute(k,attrs[k]);}kids.forEach(c=>e.append(c));return e;}
+function sortedValid(a){const b=[];for(let i=0;i<a.length;i++)if(fin(a[i]))b.push(a[i]);b.sort((x,y)=>x-y);return b;}
+function quant(a,p){const b=sortedValid(a);return b.length?b[Math.min(b.length-1,Math.floor(p*(b.length-1)))]:NaN;}
+const median=a=>quant(a,.5);
+function lb(a,v){let lo=0,hi=a.length;while(hi>lo){const m=(lo+hi)>>1;if(a[m]<v)lo=m+1;else hi=m;}return lo;}
+function bisect(a,v){const i=lb(a,v);if(i<=0)return 0;if(i>=a.length)return a.length-1;return Math.abs(a[i]-v)<Math.abs(a[i-1]-v)?i:i-1;}
+function fillNaN(a,fb){const o=Float64Array.from(a),n=o.length;let last=NaN;
+  for(let i=0;i<n;i++){if(fin(o[i]))last=o[i];else if(fin(last))o[i]=last;}last=NaN;
+  for(let i=n-1;i>=0;i--){if(fin(o[i]))last=o[i];else if(fin(last))o[i]=last;}
+  for(let i=0;i<n;i++)if(!fin(o[i]))o[i]=fb;return o;}
+function mulA(a,b){const o=new Float64Array(a.length);for(let i=0;i<o.length;i++)o[i]=a[i]*b[i];return o;}
+function autoScale(arrs,step){let lo=1e99,hi=-1e99;for(const a of arrs){lo=Math.min(lo,quant(a,.01));hi=Math.max(hi,quant(a,.99));}
+  if(!fin(lo)||!fin(hi)){lo=0;hi=step;}lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;if(hi<=lo)hi=lo+step;return[lo,hi];}
+function niceTicks(a,b,n){const span=b-a,raw=span/n,mag=Math.pow(10,Math.floor(Math.log10(raw))),r=raw/mag,st=(r<1.5?1:r<3?2:r<7?5:10)*mag,o=[];
+  for(let v=Math.ceil(a/st-1e-9)*st;v<=b+st*1e-6;v+=st)o.push(+v.toPrecision(12));o.step=st;return o;}
+const CM={sw:['#991b1b','#ea580c','#facc15','#65a30d','#0891b2','#1e3a8a'],vsh:['#fde047','#ca8a04','#78350f','#292524'],
+  phi:['#440154','#3b528b','#21918c','#5ec962','#fde725'],depth:['#fde725','#21918c','#440154']};
+const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function cmap(name,t){const s=CM[name];t=clamp(fin(t)?t:0,0,1)*(s.length-1);const i=Math.min(s.length-2,Math.floor(t)),f=t-i,a=hex2rgb(s[i]),b=hex2rgb(s[i+1]);
+  return 'rgb('+a.map((x,k)=>Math.round(x+(b[k]-x)*f)).join(',')+')';}
+function prep(cv){const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);return{g,W,H};}
+
+/* =====================================================================
+   FLUID PROPERTIES  (Batzle & Wang 1992)  T °C, P MPa → K GPa, rho g/cc
+===================================================================== */
+function brineProps(T,P,S){
+  const w=[[1402.85,1.524,3.437e-3,-1.197e-5],[4.871,-0.0111,1.739e-4,-1.628e-6],[-0.04783,2.747e-4,-2.135e-6,1.237e-8],
+           [1.487e-4,-6.503e-7,-1.455e-8,1.327e-10],[-2.197e-7,7.987e-10,5.230e-11,-4.614e-13]];
+  let Vw=0;for(let i=0;i<5;i++)for(let j=0;j<4;j++)Vw+=w[i][j]*Math.pow(T,i)*Math.pow(P,j);
+  const rw=1+1e-6*(-80*T-3.3*T*T+0.00175*T**3+489*P-2*T*P+0.016*T*T*P-1.3e-5*T**3*P-0.333*P*P-0.002*T*P*P);
+  const rb=rw+S*(0.668+0.44*S+1e-6*(300*P-2400*P*S+T*(80+3*T-3300*S-13*P+47*P*S)));
+  const Vb=Vw+S*(1170-9.6*T+0.055*T*T-8.5e-5*T**3+2.6*P-0.0029*T*P-0.0476*P*P)+Math.pow(S,1.5)*(780-10*P+0.16*P*P)-1820*S*S;
+  return{rho:rb,K:rb*Vb*Vb*1e-6,V:Vb};
+}
+function oilProps(T,P,api,gor,G){
+  const r0=141.5/(api+131.5);
+  const B0=0.972+3.8e-4*Math.pow(2.4*gor*Math.sqrt(G/r0)+T+17.8,1.175);
+  const rp=r0/(1+0.001*gor);
+  const rP=rp+(0.00277*P-1.71e-7*P**3)*Math.pow(rp-1.15,2)+3.49e-4*P;
+  const rho=rP/B0;
+  const V=2096*Math.sqrt(rp/(2.6-rp))-3.7*T+4.64*P+0.0115*(4.12*Math.sqrt(Math.max(1.08/rp-1,0))-1)*T*P;
+  return{rho,K:rho*V*V*1e-6,V};
+}
+function gasProps(T,P,G){
+  const Tk=T+273.15,Tpr=Tk/(94.72+170.75*G),Ppr=P/(4.892-0.4048*G);
+  const a=0.03+0.00527*Math.pow(3.5-Tpr,3),b=0.642*Tpr-0.007*Math.pow(Tpr,4)-0.52,q=0.45+8*Math.pow(0.56-1/Tpr,2);
+  const E=0.109*Math.pow(3.85-Tpr,2)*Math.exp(-q*Math.pow(Ppr,1.2)/Tpr),Z=a*Ppr+b+E;
+  const rho=28.8*G*P/(Z*8.31441*Tk),dZ=a+E*(-q*1.2*Math.pow(Ppr,0.2)/Tpr);
+  const gam=0.85+5.6/(Ppr+2)+27.1/Math.pow(Ppr+3.5,2)-8.7*Math.exp(-0.65*(Ppr+1));
+  const K=P*gam/Math.max(0.05,1-Ppr/Z*dZ)/1000;
+  return{rho,K};
+}
+function fluidProps(P,Q){return{b:brineProps(Q.T,P,Q.sal/1e6),o:oilProps(Q.T,P,Q.api,Q.gor,Q.gg),g:gasProps(Q.T,P,Q.gg)};}
+function mixFluid(f,sw,so,sg,Q){
+  const rho=sw*f.b.rho+so*f.o.rho+sg*f.g.rho;let K;
+  if(Q.mix==='brie'){const sl=sw+so,Kl=sl>1e-6?sl/(sw/f.b.K+so/f.o.K):f.b.K;K=(Kl-f.g.K)*Math.pow(Math.max(0,1-sg),Q.brie)+f.g.K;}
+  else K=1/(sw/f.b.K+so/f.o.K+sg/f.g.K);
+  return[K,rho];
+}
+function vrhK(v,Kq,Kc){const Kv=(1-v)*Kq+v*Kc,Kr=1/((1-v)/Kq+v/Kc);return(Kv+Kr)/2;}
+
+/* Gassmann core: vp,vs m/s, rho kg/m3, phi frac, moduli GPa, fluid rho g/cc. kr/mr = dry-frame stress scalars */
+function frmCore(vp,vs,rho,phi,K0,Kf1,rf1,Kf2,rf2,kr=1,mr=1){
+  const Ks1=rho*(vp*vp-4/3*vs*vs)/1e9,mu1=rho*vs*vs/1e9;
+  if(!(Ks1>0))return null;
+  let Kd=(Ks1*(phi*K0/Kf1+1-phi)-K0)/(phi*K0/Kf1+Ks1/K0-1-phi);
+  if(!fin(Kd))return null;
+  Kd=clamp(Kd,0.02,K0*0.98);
+  const Kd2=Kd*kr,mu2=mu1*mr;
+  const Ks2=Kd2+Math.pow(1-Kd2/K0,2)/(phi/Kf2+(1-phi)/K0-Kd2/(K0*K0));
+  const r2=rho+phi*(rf2-rf1)*1000;
+  return{vp:Math.sqrt((Ks2+4/3*mu2)*1e9/r2),vs:Math.sqrt(mu2*1e9/r2),rho:r2/1000};
+}
+
+/* =====================================================================
+   STATE
+===================================================================== */
+const S={step:1,raw:null,map:{},
+  P:{grMin:'',grMax:'',rhoMa:2.65,rhoFl:1.0,a:1,m:2,n:2,rw:0.05,swConst:0.3,vsMethod:'blend'},
+  W:null,src:{},dm:1,du:'m',gr:null,sc:null,zone:{top:NaN,base:NaN},view:{d0:0,d1:1},pick:null,
+  Q:{T:80,P1:21,dP:0,dSw:0.3,dSg:0,ovGrad:22.5,sal:50000,api:35,gor:50,gg:0.65,hc:'oil',mix:'wood',brie:3,Kq:36.6,Kc:20.9,
+     aK:0.3,aMu:0.3,Pc:10,vshCut:0.5,freq:30,ang:0,gain:3,ts:1,nrms:12},
+  touched:{},res:null,tab:'logs'};
+const UI={};
+
+/* =====================================================================
+   FILE PARSING  (LAS 1.2/2.0 and delimited text)
+===================================================================== */
+function uniq(curves){const seen={};curves.forEach(c=>{seen[c.name]=(seen[c.name]||0)+1;if(seen[c.name]>1)c.name+=':'+seen[c.name];});}
+function parseLAS(text){
+  let sect='',nullV=-999.25;const flat=[],curves=[];
+  for(const raw of text.split(/\r?\n/)){
+    const ln=raw.trim();if(!ln||ln[0]==='#')continue;
+    if(ln[0]==='~'){sect=ln[1].toUpperCase();continue;}
+    if(sect==='W'){const m=ln.match(/^NULL\s*\.[^\s:]*\s+([-+\d.eE]+)/i);if(m)nullV=parseFloat(m[1]);}
+    else if(sect==='C'){const m=ln.match(/^([^.:\s]+)\s*\.\s*([^\s:]*)\s*(.*?):\s*(.*)$/);if(m)curves.push({name:m[1],unit:m[2],desc:m[4].trim()});}
+    else if(sect==='A'){for(const t of ln.split(/\s+/))flat.push(parseFloat(t));}
+  }
+  if(!curves.length)throw new Error('No ~Curve section found in LAS file.');
+  const nc=curves.length,n=Math.floor(flat.length/nc);
+  if(n<10)throw new Error('No ~ASCII data found.');
+  curves.forEach((c,j)=>{const d=new Float64Array(n);for(let i=0;i<n;i++){const v=flat[i*nc+j];d[i]=(!fin(v)||Math.abs(v-nullV)<1e-6||v<=-999)?NaN:v;}c.data=d;});
+  uniq(curves);return curves;
+}
+function parseTable(text){
+  const lines=text.split(/\r?\n/).filter(l=>l.trim()&&!l.trim().startsWith('#'));
+  if(lines.length<3)throw new Error('File has too few rows.');
+  const cnt=d=>lines[0].split(d).length;let split;
+  if(cnt(',')>1)split=l=>l.split(',');else if(cnt('\t')>1)split=l=>l.split('\t');else if(cnt(';')>1)split=l=>l.split(';');else split=l=>l.trim().split(/\s+/);
+  const h=split(lines[0]).map(s=>s.trim().replace(/^"|"$/g,''));
+  const hasHead=h.some(x=>x===''||isNaN(Number(x)));
+  const curves=h.map((hh,i)=>{const m=hh.match(/^(.*?)\s*[\(\[]\s*([^\)\]]*)[\)\]]\s*$/);return{name:((m?m[1]:hh).trim())||('C'+i),unit:m?m[2].trim():'',desc:''};});
+  if(!hasHead)curves.forEach((c,i)=>{c.name=i===0?'DEPT':'C'+i;});
+  const rows=lines.slice(hasHead?1:0),n=rows.length;
+  curves.forEach(c=>c.data=new Float64Array(n));
+  rows.forEach((l,i)=>{const p=split(l);curves.forEach((c,j)=>{const v=parseFloat(p[j]);c.data[i]=(!fin(v)||v<=-999)?NaN:v;});});
+  uniq(curves);return curves;
+}
+
+/* =====================================================================
+   AUTO-IDENTIFICATION OF CURVES
+===================================================================== */
+const DICT={
+ DEPTH:/^(DEPT|DEPTH|MD|TVD|TVDSS|DEPTH_?(M|MD|FT))$/i,
+ GR:/^(GR|GRC|GRD|GR_?\w*|SGR|HSGR|GAMMA\w*)$/i,
+ RES:/^(RT|ILD|LLD|RDEP|RILD|RD|RLLD|AT90|AT_?90|RESD|RES_?\w*|LLDC|RLA[45]|HDRS|M2R9|ATRT|RT_?\w*)$/i,
+ RHOB:/^(RHOB|RHOZ|RHOM|RHOC|DEN|DENS|ZDEN|DENB|RHO|RHOB_?\w*|DEN_?\w*)$/i,
+ NPHI:/^(NPHI|TNPH|NPOR|PHIN|NPHI_?\w*|TNPH_?\w*|CNL\w*)$/i,
+ DT:/^(DT|DTC|DTCO|DTP|AC|DT24|DTCOMP|DTCO3|DT_?P|DT_?C\w*|DT4P|VP|VP_?\w*)$/i,
+ DTS:/^(DTS|DTSM|DTSH|DTSC|DTST|DT_?S\w*|DT4S|VS|VS_?\w*)$/i,
+ VSH:/^(VSH|VCL|VSHALE|VCLAY|VSH_?\w*|VCL_?\w*)$/i,
+ PHIE:/^(PHIE|PHIT|PHI|PHIX|POR|POROSITY|PHIE_?\w*|PHIT_?\w*|PHID)$/i,
+ SW:/^(SW|SWE|SWT|SW_?\w*)$/i};
+const ROLES=[
+ ['DEPTH','Depth',['m','ft']],['GR','Gamma ray',['API']],['RES','Deep resistivity',['ohm.m']],
+ ['RHOB','Bulk density',['g/cc','kg/m3']],['NPHI','Neutron porosity',['v/v','%']],
+ ['DT','P-sonic (DT) or Vp',['us/ft','us/m','m/s','km/s','ft/s']],['DTS','S-sonic (DTS) or Vs',['us/ft','us/m','m/s','km/s','ft/s']],
+ ['VSH','Shale volume (Vsh)',['v/v','%']],['PHIE','Effective porosity',['v/v','%']],['SW','Water saturation',['v/v','%']]];
+function guessUnit(role,c){
+  const u=(c.unit||'').toLowerCase(),m=median(c.data),mx=quant(c.data,.99);
+  switch(role){
+    case'DEPTH':return /^f/.test(u)?'ft':'m';
+    case'DT':case'DTS':
+      if(/(us|usec|µs|μs)\/?f/.test(u))return'us/ft';
+      if(/(us|usec|µs|μs)\/?m/.test(u))return'us/m';
+      if(/km\/?s/.test(u))return'km/s';if(/f\/?s|ft\/?s/.test(u))return'ft/s';if(/m\/?s/.test(u))return'm/s';
+      return role==='DT'?(m<=10?'km/s':m<200?'us/ft':m<1000?'us/m':m<9000?'m/s':'ft/s'):(m<=6?'km/s':m<450?'us/ft':m<1400?'us/m':m<9000?'m/s':'ft/s');
+    case'RHOB':return m>100?'kg/m3':'g/cc';
+    case'NPHI':case'VSH':case'PHIE':case'SW':return(/%|pu/.test(u)||mx>1.5)?'%':'v/v';
+    case'RES':return'ohm.m';default:return'API';
+  }
+}
+function autoDetect(raw){
+  const cs=raw.curves,used=new Set(),map={};
+  const claim=(r,c,how)=>{map[r]={curve:c.name,unit:guessUnit(r,c),how};used.add(c.name);};
+  const free=()=>cs.filter(c=>!used.has(c.name));
+  claim('DEPTH',cs.find(c=>DICT.DEPTH.test(c.name))||cs[0],'standard depth mnemonic');
+  for(const r of['DTS','DT','GR','RES','RHOB','NPHI','VSH','PHIE','SW']){const c=free().find(c=>DICT[r].test(c.name));if(c)claim(r,c,'mnemonic match');}
+  if(!map.RHOB){const k=free().find(c=>/g\/?c|kg\/?m|k\/m3/i.test(c.unit)&&((median(c.data)>1.5&&median(c.data)<3.2)||(median(c.data)>1500&&median(c.data)<3200)));if(k)claim('RHOB',k,'unit/value heuristic');}
+  if(!map.GR){const k=free().find(c=>/api/i.test(c.unit));if(k)claim('GR',k,'unit heuristic');}
+  const sonic=free().filter(c=>/(us|usec|µs|μs)\/?[fm]/i.test(c.unit)).sort((a,b)=>median(a.data)-median(b.data));
+  if(!map.DT&&sonic.length)claim('DT',sonic.shift(),'unit heuristic');
+  if(!map.DTS&&sonic.length&&map.DT){const dtm=median(cs.find(c=>c.name===map.DT.curve).data),k=sonic.find(c=>median(c.data)>dtm*1.4);if(k)claim('DTS',k,'unit/value heuristic');}
+  return map;
+}
+
+/* =====================================================================
+   BUILD WORKING LOGS  (read, convert, derive what is missing)
+===================================================================== */
+function toVel(v,u){if(!fin(v))return NaN;switch(u){case'us/ft':return v>0?304800/v:NaN;case'us/m':return v>0?1e6/v:NaN;case'km/s':return v*1000;case'ft/s':return v*0.3048;default:return v;}}
+function build(){
+  const raw=S.raw,M=S.map,P={};for(const k in S.P)P[k]=S.P[k];
+  const derived=[],warn=[],used=[];
+  const col=r=>{const m=M[r];if(!m||!m.curve)return null;const c=raw.curves.find(x=>x.name===m.curve);return c?{data:c.data,u:m.unit,name:c.name}:null;};
+  const D=col('DEPTH');if(!D)return{error:'Select a depth curve.'};
+  const dt=col('DT');if(!dt)return{error:'A P-sonic (DT) or Vp curve is required.'};
+  const N=D.data.length;
+  for(let i=0;i<N;i++)if(!fin(D.data[i]))return{error:'Depth curve contains gaps / NULL values.'};
+  const rev=N>1&&D.data[0]>D.data[N-1];
+  const get=c=>{const a=Float64Array.from(c.data);return rev?a.reverse():a;};
+  const W={N,depth:get(D)},src={};
+  const du=M.DEPTH.unit==='ft'?'ft':'m',dm=du==='ft'?0.3048:1;
+  used.push(['Depth',D.name,du]);
+  W.VP=get(dt).map(v=>toVel(v,dt.u)).map(v=>v>800&&v<9000?v:NaN);src.VP='input';used.push(['Vp',dt.name,dt.u]);
+  if(!(sortedValid(W.VP).length>N*0.2))return{error:'Fewer than 20% of Vp samples are valid. Check the sonic unit.'};
+  const gr=col('GR');W.GR=gr?get(gr):null;if(gr)used.push(['GR',gr.name,gr.u]);
+  const rs=col('RES');W.RES=rs?get(rs):null;if(rs)used.push(['Resistivity',rs.name,rs.u]);
+  const nph=col('NPHI');W.NPHI=nph?get(nph).map(v=>nph.u==='%'?v/100:v):null;if(nph)used.push(['Neutron',nph.name,nph.u]);
+  let g0=NaN,g1=NaN;
+  if(W.GR){g0=P.grMin!==''?+P.grMin:quant(W.GR,.05);g1=P.grMax!==''?+P.grMax:quant(W.GR,.95);if(!(g1>g0)){g0=quant(W.GR,.05);g1=quant(W.GR,.95);}}
+  // Vsh
+  const vs_=col('VSH');
+  if(vs_){W.VSH=get(vs_).map(v=>fin(v)?clamp(vs_.u==='%'?v/100:v,0,1):NaN);src.VSH='input';used.push(['Vsh',vs_.name,vs_.u]);}
+  else if(W.GR){W.VSH=W.GR.map(v=>fin(v)?clamp((v-g0)/(g1-g0),0,1):NaN);src.VSH='derived';
+    derived.push({n:'Vsh',h:'Linear gamma-ray index',f:'Vsh = (GR − '+fmt(g0,1)+') / ('+fmt(g1,1)+' − '+fmt(g0,1)+')'});}
+  else{W.VSH=new Float64Array(N);src.VSH='assumed';warn.push('No GR or Vsh curve: Vsh assumed 0 everywhere, so reservoir / non-reservoir screening is disabled and the whole target zone is treated as clean sand.');}
+  // density
+  const rb=col('RHOB');
+  if(rb){W.RHOB=get(rb).map(v=>{v=rb.u==='kg/m3'?v/1000:v;return v>1&&v<3.4?v:NaN;});src.RHOB='input';used.push(['Density',rb.name,rb.u]);}
+  else{W.RHOB=W.VP.map(v=>fin(v)?0.31*Math.pow(v,0.25):NaN);src.RHOB='derived';
+    derived.push({n:'RHOB',h:'Gardner relation from Vp',f:'ρ = 0.31 · Vp^0.25   (g/cc, Vp in m/s)'});}
+  // porosity
+  const pe=col('PHIE');
+  if(pe){W.PHIE=get(pe).map(v=>fin(v)?clamp(pe.u==='%'?v/100:v,0,0.5):NaN);src.PHIE='input';used.push(['PHIE',pe.name,pe.u]);}
+  else{
+    const phid=W.RHOB.map(r=>(P.rhoMa-r)/(P.rhoMa-P.rhoFl));
+    let phit=phid;if(W.NPHI)phit=phid.map((d,i)=>fin(W.NPHI[i])?0.5*(d+W.NPHI[i]):d);
+    const shv=[];for(let i=0;i<N;i++)if(W.VSH[i]>0.9&&fin(phit[i]))shv.push(phit[i]);
+    const sh=shv.length>20?median(shv):0;
+    W.PHIE=phit.map((p,i)=>fin(p)?clamp(p-(fin(W.VSH[i])?W.VSH[i]:0)*sh,0,0.45):NaN);src.PHIE='derived';
+    derived.push({n:'PHIE',h:W.NPHI?'Density–neutron average, shale-corrected':'Density porosity, shale-corrected',
+      f:'φd = ('+P.rhoMa+' − ρ)/('+P.rhoMa+' − '+P.rhoFl+')'+(W.NPHI?'; φ = (φd + φn)/2':'')+'; φe = φ − Vsh·φshale ('+fmt(sh,3)+')'});
+    if(src.RHOB==='derived')warn.push('Porosity is derived from a density that is itself derived (Gardner). Treat PHIE as a rough estimate and check it against core or a measured porosity curve if you have one.');
+  }
+  // saturation
+  const sw=col('SW');
+  if(sw){W.SW=get(sw).map(v=>fin(v)?clamp(sw.u==='%'?v/100:v,0,1):NaN);src.SW='input';used.push(['Sw',sw.name,sw.u]);}
+  else if(W.RES){W.SW=W.RES.map((r,i)=>{const p=W.PHIE[i];if(!(r>0)||!(p>0.02))return 1;return clamp(Math.pow(P.a*P.rw/(Math.pow(p,P.m)*r),1/P.n),0,1);});src.SW='derived';
+    derived.push({n:'Sw',h:'Archie equation from resistivity',f:'Sw = (a·Rw / (φ^m · Rt))^(1/n)   a='+P.a+', m='+P.m+', n='+P.n+', Rw='+P.rw+' Ω·m'});}
+  else{W.SW=W.PHIE.map(p=>p>0.02?P.swConst:1);src.SW='derived';
+    derived.push({n:'Sw',h:'Constant value',f:'Sw = '+P.swConst+' in all porous rock (φ > 2%)'});warn.push('No resistivity or Sw curve: constant Sw is applied to all porous rock.');}
+  // shear
+  const sc=col('DTS');
+  if(sc){W.VS=get(sc).map(v=>toVel(v,sc.u)).map(v=>v>200&&v<5000?v:NaN);src.VS='input';used.push(['Vs',sc.name,sc.u]);}
+  else{
+    const mud=v=>0.8621*v-1172.4,snd=v=>0.8042*v-855.9,hasV=src.VSH!=='assumed';
+    const meth=P.vsMethod==='blend'&&!hasV?'mud':P.vsMethod;
+    W.VS=W.VP.map((v,i)=>{if(!fin(v))return NaN;const sh=fin(W.VSH[i])?W.VSH[i]:0.5;
+      const s=meth==='mud'?mud(v):meth==='sand'?snd(v):sh*mud(v)+(1-sh)*snd(v);return Math.max(s,150);});
+    src.VS='derived';
+    derived.push({n:'Vs',h:'Castagna '+(meth==='blend'?'sand/shale blend (Vsh-weighted)':meth==='mud'?'mudrock line':'sandstone line')+' from Vp',
+      f:meth==='mud'?'Vs = 0.8621·Vp − 1172.4':meth==='sand'?'Vs = 0.8042·Vp − 855.9':'Vs = Vsh·(0.8621·Vp − 1172.4) + (1 − Vsh)·(0.8042·Vp − 855.9)   [m/s]'});
+    warn.push('Vs is estimated from Vp with an empirical trend, so it carries no independent shear information. Vp/Vs and Is results for fluid and pressure effects will be indicative only.');
+  }
+  return{W,src,derived,warn,used,dm,du,gr:W.GR?{min:g0,max:g1}:null};
+}
+
+/* =====================================================================
+   DEMO WELLS  (forward-modelled with the same Gassmann engine)
+===================================================================== */
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function demoWell(sparse){
+  const r=rng(42),gs=()=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r());
+  const z0=1900,z1=2400,dz=0.2,N=Math.round((z1-z0)/dz)+1;
+  const L=[[1900,2020,.82,.02,1],[2020,2050,.25,.20,1],[2050,2100,.78,.02,1],[2100,2124,.07,.27,.28],[2124,2127,.55,.10,.9],
+           [2127,2146,.09,.25,.35],[2146,2162,.06,.26,1],[2162,2285,.85,.02,1],[2285,2330,.12,.21,1],[2330,2400,.80,.02,1]];
+  const v0=new Float64Array(N),p0=new Float64Array(N),s0=new Float64Array(N),dep=new Float64Array(N);
+  for(let i=0;i<N;i++){const z=z0+i*dz;dep[i]=z;const l=L.find(l=>z>=l[0]&&z<l[1])||L[L.length-1];v0[i]=l[2];p0[i]=l[3];s0[i]=l[4];}
+  const smooth=(a,w)=>{const o=new Float64Array(N);for(let i=0;i<N;i++){let s=0,c=0;for(let k=-w;k<=w;k++){const j=i+k;if(j>=0&&j<N){s+=a[j];c++;}}o[i]=s/c;}return o;};
+  const vsh=smooth(v0,6),phE=smooth(p0,6),swA=smooth(s0,6);
+  const Q0={T:80,sal:50000,api:35,gor:50,gg:.65,hc:'oil',mix:'wood',brie:3,Kq:36.6,Kc:20.9},f=fluidProps(22,Q0);
+  const o={DEPT:dep,GR:new Float64Array(N),ILD:new Float64Array(N),RHOB:new Float64Array(N),NPHI:new Float64Array(N),DT:new Float64Array(N),DTS:new Float64Array(N)};
+  for(let i=0;i<N;i++){
+    const v=clamp(vsh[i]+0.025*gs(),0,1),pe=Math.max(0.005,phE[i]*(1+0.04*gs())),sw=swA[i],pt=pe+v*0.13;
+    let vp=(5.59-6.93*pt-2.18*v)*1000,vs=(3.52-4.91*pt-1.89*v)*1000,rho=(1-pt)*(2.65*(1-v)+2.7*v)+pt*f.b.rho;
+    if(sw<0.999&&pe>0.05){const K0=vrhK(v,Q0.Kq,Q0.Kc),[Kf2,rf2]=mixFluid(f,sw,1-sw,0,Q0),q=frmCore(vp,vs,rho*1000,pe,K0,f.b.K,f.b.rho,Kf2,rf2);if(q){vp=q.vp;vs=q.vs;rho=q.rho;}}
+    vp*=1+0.012*gs();vs*=1+0.015*gs();rho+=0.012*gs();
+    const Rs=0.05/(Math.pow(Math.max(pe,0.04),2)*sw*sw);
+    o.GR[i]=20+110*v+6*gs();o.ILD[i]=Math.max(0.3,1/(v/1.5+(1-v)/Rs)*(1+0.05*gs()));
+    o.RHOB[i]=rho;o.NPHI[i]=Math.max(0,pe+v*0.28+0.012*gs());o.DT[i]=304800/vp;o.DTS[i]=304800/vs;
+  }
+  const cu=[['DEPT','M'],['GR','GAPI'],['ILD','OHMM'],['RHOB','G/C3'],['NPHI','V/V'],['DT','US/F'],['DTS','US/F']].filter(c=>!(sparse&&(c[0]==='RHOB'||c[0]==='DTS')));
+  return cu.map(c=>({name:c[0],unit:c[1],desc:'',data:o[c[0]]}));
+}
+
+/* =====================================================================
+   STEP 1 UI
+===================================================================== */
+function setRaw(name,curves){
+  S.raw={name,curves};S.W=null;S.res=null;S.zone={top:NaN,base:NaN};S.map=autoDetect(S.raw);
+  const n=curves[0].data.length;
+  $('#fileInfo').innerHTML='<b>'+name+'</b> · '+curves.length+' curves · '+n+' samples';
+  $('#mapCard').hidden=false;$('#buildErr').textContent='';renderMapping();
+  $$('.steps button').forEach(b=>{if(b.dataset.step!=='1')b.disabled=true;});goStep(1);
+}
+function loadText(name,text){
+  try{const curves=/^\s*~[VWCA]/im.test(text)?parseLAS(text):parseTable(text);setRaw(name,curves);}
+  catch(e){$('#fileInfo').innerHTML='<span class="err">'+e.message+'</span>';}
+}
+function roleStatus(role){
+  const m=S.map[role],has=r=>S.map[r]&&S.map[r].curve;
+  if(m&&m.curve)return['ok',m.how||'selected'];
+  switch(role){
+    case'DEPTH':return['bad','required'];case'DT':return['bad','required'];
+    case'DTS':return['warn','will derive from Vp (Castagna)'];case'RHOB':return['warn','will derive from Vp (Gardner)'];
+    case'VSH':return has('GR')?['warn','will derive from GR']:['warn','will assume clean (0)'];
+    case'PHIE':return['warn','will derive from density'+(has('NPHI')?' + neutron':'')];
+    case'SW':return has('RES')?['warn','will derive (Archie)']:['warn','will use constant Sw'];
+    default:return['mute','optional'];
+  }
+}
+function renderMapping(){
+  const t=$('#mapTable');t.innerHTML='<tr><th>Role</th><th>Curve</th><th>Unit</th><th>Status</th><th>Valid · P1–P99</th></tr>';
+  for(const[k,label,units]of ROLES){
+    const m=S.map[k]||{curve:'',unit:units[0]};
+    const sel=el('select',{onchange:e=>{const v=e.target.value;if(!v)S.map[k]={curve:'',unit:units[0]};else{const c=S.raw.curves.find(c=>c.name===v);S.map[k]={curve:v,unit:guessUnit(k,c),how:'selected by you'};}renderMapping();}},
+      el('option',{value:''},k==='DEPTH'?'— select —':'— none · derive —'),
+      ...S.raw.curves.map(c=>el('option',{value:c.name},c.name+(c.unit?' ['+c.unit+']':''))));
+    sel.value=m.curve;
+    const us=el('select',{onchange:e=>{S.map[k].unit=e.target.value;renderMapping();}},...units.map(u=>el('option',{value:u},u)));
+    us.value=m.unit;if(!m.curve)us.disabled=true;
+    const[cls,txt]=roleStatus(k);let stat='';
+    if(m.curve){const c=S.raw.curves.find(c=>c.name===m.curve);let v=0;for(let i=0;i<c.data.length;i++)if(fin(c.data[i]))v++;
+      stat=Math.round(100*v/c.data.length)+'% · '+sm(quant(c.data,.01))+' – '+sm(quant(c.data,.99));}
+    const tr=el('tr',{},el('td',{},label),el('td',{},sel),el('td',{},us),el('td',{html:'<span class="badge '+cls+'">'+txt+'</span>'}),el('td',{class:'mono'},stat));
+    t.append(tr);
+  }
+}
+function buildParams(){
+  const host=$('#pform');host.innerHTML='';
+  const num=(k,l,ph)=>{const i=el('input',{type:'number',step:'any',placeholder:ph||''});i.value=S.P[k];i.oninput=()=>{S.P[k]=i.value===''?'':parseFloat(i.value);};host.append(el('label',{class:'f'},el('span',{},l),i));};
+  num('grMin','GR min (clean)','auto');num('grMax','GR max (shale)','auto');num('rhoMa','Matrix density g/cc');num('rhoFl','Fluid density g/cc');
+  num('rw','Rw (Ω·m)');num('swConst','Constant Sw');num('a','Archie a');num('m','Archie m');num('n','Archie n');
+  const s=el('select',{onchange:e=>S.P.vsMethod=e.target.value},el('option',{value:'blend'},'Sand/shale blend'),el('option',{value:'mud'},'Mudrock line'),el('option',{value:'sand'},'Sandstone line'));
+  s.value=S.P.vsMethod;host.append(el('label',{class:'f'},el('span',{},'Vs from Vp'),s));
+}
+function showModal(html,onOk){
+  const box=$('#modalBox');box.innerHTML=html;$('#modal').classList.add('on');
+  const ok=$('#mOk',box),no=$('#mNo',box);
+  if(ok)ok.onclick=()=>{$('#modal').classList.remove('on');onOk&&onOk();};
+  if(no)no.onclick=()=>$('#modal').classList.remove('on');
+}
+function reviewBuild(){
+  $('#buildErr').textContent='';
+  const res=build();
+  if(res.error){$('#buildErr').textContent=res.error;return;}
+  let h='<h2>Confirm working logs</h2><b>Curves used as measured</b><ul>'+res.used.map(u=>'<li>'+u[0]+' ← <code>'+u[1]+'</code> ['+u[2]+']</li>').join('')+'</ul>';
+  if(res.derived.length)h+='<b>Created from other logs — please confirm</b><ul>'+res.derived.map(d=>'<li><b>'+d.n+'</b>: '+d.h+'<br><code>'+d.f+'</code></li>').join('')+'</ul>';
+  else h+='<p class="muted">Every required curve is measured; nothing had to be derived.</p>';
+  h+=res.warn.map(w=>'<div class="warnbox">'+w+'</div>').join('');
+  h+='<div class="row"><button class="btn" id="mOk">Confirm &amp; continue</button><button class="btn ghost" id="mNo">Back to edit</button></div>';
+  showModal(h,()=>finishBuild(res));
+}
+function finishBuild(res){
+  S.W=res.W;S.src=res.src;S.dm=res.dm;S.du=res.du;S.gr=res.gr;const W=S.W;
+  S.sc={vp:autoScale([W.VP],250),vs:autoScale([W.VS],250),ip:autoScale([mulA(W.VP,W.RHOB)],500),is:autoScale([mulA(W.VS,W.RHOB)],250),vr:autoScale([W.VP.map((v,i)=>v/W.VS[i])],0.2)};
+  S.view={d0:W.depth[0],d1:W.depth[W.N-1]};S.zone={top:NaN,base:NaN};S.res=null;S.pick=null;
+  $$('.steps button')[1].disabled=false;$$('.steps button')[2].disabled=true;$('#toStep3').disabled=true;
+  $('#zTop').value='';$('#zBase').value='';$('#zThk').textContent='';
+  goStep(2);suggestSand(true);
+}
+
+/* =====================================================================
+   LOG DISPLAY ENGINE  (multi-track canvas, petrophysics style)
+===================================================================== */
+const HH=88,DW=62;
+class LogView{
+  constructor(cv,tracksFn,stEl){this.c=cv;this.tracks=tracksFn;this.st=stEl;this.hy=null;this.drag=null;this.bind();}
+  get bh(){return this.c.clientHeight-HH-2;}
+  y2d(y){const v=S.view;return v.d0+(y-HH)/this.bh*(v.d1-v.d0);}
+  d2y(d){const v=S.view;return HH+(d-v.d0)/(v.d1-v.d0)*this.bh;}
+  sx(cv,v,x0,w){if(cv.log){const a=Math.log10(cv.min),b=Math.log10(cv.max);return x0+(Math.log10(v)-a)/(b-a)*w;}return x0+(v-cv.min)/(cv.max-cv.min)*w;}
+  bind(){
+    const c=this.c;
+    c.addEventListener('wheel',e=>{if(!S.W)return;e.preventDefault();const r=c.getBoundingClientRect(),d=this.y2d(e.clientY-r.top),f=e.deltaY>0?1.2:1/1.2,v=S.view,D=S.W.depth,lo=D[0],hi=D[D.length-1];
+      let a=d-(d-v.d0)*f,b=d+(v.d1-d)*f;if(b-a<4*(hi-lo)/D.length)return;
+      if(b-a>=hi-lo){a=lo;b=hi;}if(a<lo){b+=lo-a;a=lo;}if(b>hi){a-=b-hi;b=hi;}v.d0=Math.max(lo,a);v.d1=Math.min(hi,b);redrawLogs();},{passive:false});
+    c.addEventListener('pointerdown',e=>{if(!S.W)return;const r=c.getBoundingClientRect(),y=e.clientY-r.top;if(y<HH)return;
+      const near=d=>fin(d)&&Math.abs(this.d2y(d)-y)<6;
+      if(near(S.zone.top))this.drag={k:'top'};else if(near(S.zone.base))this.drag={k:'base'};
+      else if(S.pick){setEdge(S.pick,this.y2d(y));S.pick=null;updatePick();return;}
+      else this.drag={k:'pan',y0:y,d0:S.view.d0,d1:S.view.d1};
+      c.setPointerCapture(e.pointerId);});
+    c.addEventListener('pointermove',e=>{if(!S.W)return;const r=c.getBoundingClientRect(),y=e.clientY-r.top;this.hy=y;
+      const near=d=>fin(d)&&Math.abs(this.d2y(d)-y)<6;
+      if(this.drag){const dr=this.drag;if(dr.k==='pan'){const span=dr.d1-dr.d0,sh=-(y-dr.y0)/this.bh*span,D=S.W.depth,lo=D[0],hi=D[D.length-1];
+          let a=dr.d0+sh,b=dr.d1+sh;if(a<lo){b+=lo-a;a=lo;}if(b>hi){a-=b-hi;b=hi;}S.view.d0=a;S.view.d1=b;redrawLogs();}
+        else{setEdge(dr.k,this.y2d(y));}}
+      else{c.style.cursor=S.pick?'crosshair':(near(S.zone.top)||near(S.zone.base))?'ns-resize':'grab';this.draw();}
+      this.updStatus();});
+    c.addEventListener('pointerup',()=>{this.drag=null;});
+    c.addEventListener('pointerleave',()=>{this.hy=null;if(!this.drag)this.draw();});
+  }
+  updStatus(){
+    if(!this.st||this.hy==null||this.hy<HH||!S.W)return;
+    const d=this.y2d(this.hy),i=bisect(S.W.depth,d),parts=['Depth '+fmt(S.W.depth[i],1)+' '+S.du];
+    for(const t of this.tracks())for(const cv of(t.curves||[]))if(cv.a)parts.push(cv.label+' '+sm(cv.a[i]));
+    this.st.textContent=parts.join('  ·  ');
+  }
+  draw(){
+    const c=this.c;if(!c.offsetParent||!c.clientWidth||!S.W)return;
+    const{g,W,H}=prep(c),tr=this.tracks();if(!tr)return;
+    const v=S.view,D=S.W.depth,N=S.W.N,bh=this.bh,tw=(W-DW)/(tr.length-1);
+    const i0=Math.max(0,lb(D,v.d0)-1),i1=Math.min(N-1,lb(D,v.d1)+1),st=Math.max(1,Math.floor((i1-i0)/(bh*1.5)));
+    // horizontal depth grid
+    const span=v.d1-v.d0,steps=[.1,.2,.5,1,2,5,10,20,50,100,200,500,1000];let maj=steps.find(s=>span/s<=14)||1000;const mnr=maj/5;
+    g.lineWidth=1;
+    for(let d=Math.ceil(v.d0/mnr)*mnr;d<=v.d1;d+=mnr){const y=Math.round(this.d2y(d))+.5;g.strokeStyle='#f0f0ea';g.beginPath();g.moveTo(DW,y);g.lineTo(W,y);g.stroke();}
+    const majors=[];for(let d=Math.ceil(v.d0/maj)*maj;d<=v.d1;d+=maj){majors.push(d);const y=Math.round(this.d2y(d))+.5;g.strokeStyle='#cfcfc6';g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}
+    // tracks
+    tr.forEach((t,k)=>{
+      const x0=k===0?0:DW+(k-1)*tw,w=k===0?DW:tw;
+      g.fillStyle='#f4f4ee';g.fillRect(x0,0,w,HH);
+      if(k===0){
+        g.fillStyle='#111';g.font='bold 11px '+SANS;g.textAlign='center';g.fillText('DEPTH',x0+w/2,16);g.font='10px '+MONO;g.fillStyle='#555';g.fillText(S.du,x0+w/2,30);
+        g.font='11px '+MONO;g.fillStyle='#111';g.textAlign='right';
+        majors.forEach(d=>{g.fillText(maj<1?d.toFixed(1):d.toFixed(0),x0+w-8,this.d2y(d)+4);});
+        g.strokeStyle='#111';g.strokeRect(x0+.5,HH+.5,w-1,bh);return;
+      }
+      g.fillStyle='#111';g.font='bold 11px '+SANS;g.textAlign='center';g.fillText(t.title,x0+w/2,14);
+      (t.curves||[]).forEach((cv,j)=>{
+        const y=32+j*19;g.strokeStyle=cv.color;g.lineWidth=2;g.setLineDash(cv.dash||[]);g.beginPath();g.moveTo(x0+5,y);g.lineTo(x0+w-5,y);g.stroke();g.setLineDash([]);
+        g.font='10px '+MONO;g.fillStyle='#222';g.textAlign='left';g.fillText(cv.log?String(cv.min):sm(cv.min),x0+5,y+12);g.textAlign='right';g.fillText(cv.log?String(cv.max):sm(cv.max),x0+w-5,y+12);
+        g.textAlign='center';g.fillStyle=cv.color;g.font='bold 10px '+MONO;g.fillText(cv.label,x0+w/2,y+12);});
+      // body
+      g.save();g.beginPath();g.rect(x0,HH,w,bh);g.clip();
+      const c0=(t.curves||[])[0];
+      g.lineWidth=1;g.strokeStyle='#e4e4de';
+      if(c0&&c0.log){const a=Math.log10(c0.min),b=Math.log10(c0.max);for(let e=Math.floor(a);e<=Math.ceil(b);e++)for(let m=1;m<10;m++){const lv=Math.log10(m)+e;if(lv<a||lv>b)continue;const x=x0+(lv-a)/(b-a)*w;g.strokeStyle=m===1?'#b8b8b0':'#e6e6e0';g.beginPath();g.moveTo(x,HH);g.lineTo(x,HH+bh);g.stroke();}}
+      else for(let q=1;q<10;q++){const x=x0+q*w/10;g.strokeStyle=q===5?'#c8c8c0':'#e6e6e0';g.beginPath();g.moveTo(x,HH);g.lineTo(x,HH+bh);g.stroke();}
+      // fills
+      for(const f of(t.fills||[])){
+        const ca=t.curves[f.i];if(!ca)continue;
+        for(let i=i0;i<=i1;i+=st){const va=ca.a[i];if(!fin(va))continue;const y1=this.d2y(D[i]),y2=this.d2y(D[Math.min(N-1,i+st)]),hgt=Math.max(1,y2-y1+.6);
+          if(f.type==='edge'){const xb=this.sx(ca,f.base,x0,w),xa=clamp(this.sx(ca,va,x0,w),x0-5,x0+w+5),col=f.color(va);if(col){g.fillStyle=col;g.fillRect(Math.min(xa,xb),y1,Math.abs(xa-xb),hgt);}}
+          else{const cb=t.curves[f.j];if(!cb)continue;const vb=cb.a[i];if(!fin(vb))continue;
+            const xa=clamp(this.sx(ca,va,x0,w),x0-5,x0+w+5),xb=clamp(this.sx(cb,vb,x0,w),x0-5,x0+w+5),col=f.color(xb-xa);if(col){g.fillStyle=col;g.fillRect(Math.min(xa,xb),y1,Math.abs(xa-xb),hgt);}}}
+      }
+      // curves
+      for(const cv of(t.curves||[])){
+        g.strokeStyle=cv.color;g.lineWidth=cv.w||1.2;g.setLineDash(cv.dash||[]);g.beginPath();let pen=false;
+        for(let i=i0;i<=i1;i+=st){const val=cv.a[i];if(!fin(val)||(cv.log&&val<=0)){pen=false;continue;}
+          const x=clamp(this.sx(cv,val,x0,w),x0-40,x0+w+40),y=this.d2y(D[i]);if(pen)g.lineTo(x,y);else{g.moveTo(x,y);pen=true;}}
+        g.stroke();g.setLineDash([]);}
+      g.restore();g.strokeStyle='#111';g.lineWidth=1;g.strokeRect(x0+.5,HH+.5,w-1,bh);
+    });
+    // target zone overlay
+    const Z=S.zone;
+    if(fin(Z.top)&&fin(Z.base)){
+      const yt=this.d2y(Z.top),yb=this.d2y(Z.base);
+      g.save();g.beginPath();g.rect(0,HH,W,bh);g.clip();
+      g.fillStyle='rgba(250,204,21,.14)';g.fillRect(0,yt,W,yb-yt);
+      g.strokeStyle='#dc2626';g.lineWidth=2;g.beginPath();g.moveTo(0,yt);g.lineTo(W,yt);g.moveTo(0,yb);g.lineTo(W,yb);g.stroke();
+      g.font='bold 10px '+MONO;g.textAlign='left';
+      const tag=(txt,y,dy)=>{const wd=g.measureText(txt).width+8;g.fillStyle='#dc2626';g.fillRect(2,y+dy-10,wd,14);g.fillStyle='#fff';g.fillText(txt,6,y+dy);};
+      tag('TOP '+fmt(Z.top,1),yt,-1);tag('BASE '+fmt(Z.base,1),yb,14);
+      g.restore();
+    }
+    if(this.hy!=null&&this.hy>=HH&&this.hy<=HH+bh&&!this.drag){
+      g.strokeStyle='rgba(15,23,42,.55)';g.setLineDash([2,3]);g.lineWidth=1;g.beginPath();g.moveTo(0,this.hy);g.lineTo(W,this.hy);g.stroke();g.setLineDash([]);
+      const txt=fmt(this.y2d(this.hy),1);g.font='bold 10px '+MONO;g.fillStyle='#0f172a';g.fillRect(0,this.hy-8,DW,15);g.fillStyle='#fff';g.textAlign='center';g.fillText(txt,DW/2,this.hy+3);
+    }
+  }
+}
+function inputTracks(){
+  const W=S.W,sr=S.src,sc=S.sc,dsh=k=>(sr[k]&&sr[k]!=='input')?[5,3]:undefined;
+  const cut=S.gr?S.gr.min+S.Q.vshCut*(S.gr.max-S.gr.min):NaN,T=[{depth:1}];
+  if(W.GR){const mx=Math.max(100,Math.ceil(quant(W.GR,.995)/25)*25);
+    T.push({title:'GAMMA RAY · API',curves:[{a:W.GR,min:0,max:mx,color:'#15803d',label:'GR',w:1.4}],fills:[{type:'edge',i:0,base:0,color:v=>v<cut?'rgba(250,204,21,.75)':'rgba(120,113,108,.5)'}]});}
+  else T.push({title:'Vsh · v/v',curves:[{a:W.VSH,min:0,max:1,color:'#78350f',label:'Vsh',dash:dsh('VSH')}],fills:[{type:'edge',i:0,base:0,color:v=>'rgba(161,98,7,.45)'}]});
+  if(W.RES)T.push({title:'RESISTIVITY · ohm.m',curves:[{a:W.RES,min:0.2,max:2000,log:true,color:'#dc2626',label:'RT',w:1.3}]});
+  const dn=[{a:W.RHOB,min:1.95,max:2.95,color:'#b91c1c',label:'RHOB',w:1.4,dash:dsh('RHOB')}];
+  if(W.NPHI)dn.push({a:W.NPHI,min:0.45,max:-0.15,color:'#1d4ed8',label:'NPHI',dash:[4,3]});
+  T.push({title:'DENSITY / NEUTRON',curves:dn,fills:W.NPHI?[{type:'between',i:0,j:1,color:dx=>dx>0?'rgba(250,204,21,.75)':'rgba(150,150,150,.25)'}]:[]});
+  T.push({title:'Vp · m/s',curves:[{a:W.VP,min:sc.vp[0],max:sc.vp[1],color:'#1d4ed8',label:'Vp',w:1.3}]});
+  T.push({title:'Vs · m/s',curves:[{a:W.VS,min:sc.vs[0],max:sc.vs[1],color:'#7c3aed',label:'Vs',w:1.3,dash:dsh('VS')}]});
+  T.push({title:'Vsh · v/v',curves:[{a:W.VSH,min:0,max:1,color:'#78350f',label:'Vsh',dash:dsh('VSH')}],fills:[{type:'edge',i:0,base:0,color:()=>'rgba(161,98,7,.45)'}]});
+  T.push({title:'PHIE / Sw',curves:[{a:W.PHIE,min:0.4,max:0,color:'#15803d',label:'PHIE',w:1.4,dash:dsh('PHIE')},{a:W.SW,min:1,max:0,color:'#2563eb',label:'Sw',dash:dsh('SW')||[4,3]}],fills:[{type:'edge',i:0,base:0,color:()=>'rgba(34,197,94,.35)'}]});
+  return T;
+}
+function resultTracks(){
+  const W=S.W,R=S.res,sc=S.sc;if(!R)return inputTracks().slice(0,2);
+  const T=[{depth:1},inputTracks()[1]];
+  const dx=d=>Math.abs(d)<0.4?null:d>0?'rgba(37,99,235,.38)':'rgba(220,38,38,.38)';
+  const pair=(title,a,b,min,max,lab)=>({title,curves:[{a,min,max,color:'#1d4ed8',label:lab+' base'},{a:b,min,max,color:'#dc2626',label:lab+' mon',w:1.6}],fills:[{type:'between',i:0,j:1,color:dx}]});
+  T.push({title:'Sw · v/v',curves:[{a:W.SW,min:0,max:1,color:'#1d4ed8',label:'Sw base'},{a:R.msw,min:0,max:1,color:'#0891b2',label:'Sw mon',w:1.6}],fills:[{type:'between',i:0,j:1,color:dx}]});
+  T.push(pair('Vp · m/s',W.VP,R.mvp,sc.vp[0],sc.vp[1],'Vp'));
+  T.push(pair('Vs · m/s',W.VS,R.mvs,sc.vs[0],sc.vs[1],'Vs'));
+  T.push(pair('Ip · m/s·g/cc',R.ipB,R.ipM,sc.ip[0],sc.ip[1],'Ip'));
+  T.push(pair('Is · m/s·g/cc',R.isB,R.isM,sc.is[0],sc.is[1],'Is'));
+  T.push(pair('Vp/Vs',R.vrB,R.vrM,sc.vr[0],sc.vr[1],'Vp/Vs'));
+  let mx=0;for(let i=0;i<R.dIp.length;i++)if(R.mask[i]&&Math.abs(R.dIp[i])>mx)mx=Math.abs(R.dIp[i]);mx=Math.max(5,Math.ceil(mx/5)*5);
+  T.push({title:'ΔIp · %',curves:[{a:R.dIp,min:-mx,max:mx,color:'#111827',label:'ΔIp %',w:1.5}],fills:[{type:'edge',i:0,base:0,color:v=>v<0?'rgba(220,38,38,.5)':'rgba(37,99,235,.5)'}]});
+  return T;
+}
+const LV={};
+function redrawLogs(){if(S.step===2)LV.in.draw();if(S.step===3&&S.tab==='logs')LV.res.draw();}
+
+/* =====================================================================
+   STEP 2  ·  TARGET ZONE
+===================================================================== */
+function setEdge(k,d){
+  const D=S.W.depth,lo=D[0],hi=D[D.length-1],Z=S.zone,minT=(hi-lo)/D.length*3;d=clamp(d,lo,hi);
+  if(k==='top'){Z.top=d;if(fin(Z.base)&&Z.top>Z.base-minT)Z.top=Z.base-minT;}
+  else{Z.base=d;if(fin(Z.top)&&Z.base<Z.top+minT)Z.base=Z.top+minT;}
+  onZone();
+}
+function onZone(){
+  const Z=S.zone,ok=fin(Z.top)&&fin(Z.base)&&Z.top<Z.base;
+  $('#zTop').value=fin(Z.top)?Z.top.toFixed(2):'';$('#zBase').value=fin(Z.base)?Z.base.toFixed(2):'';
+  $('#zThk').textContent=ok?'thickness '+(Z.base-Z.top).toFixed(1)+' '+S.du:'';
+  $('#toStep3').disabled=!ok;$$('.steps button')[2].disabled=!ok;
+  if(ok){const m=(Z.top+Z.base)/2*S.dm;
+    if(!S.touched.T){S.Q.T=Math.round(15+0.03*m);UI.T&&UI.T(S.Q.T);}
+    if(!S.touched.P1){S.Q.P1=Math.round(0.0098*m*10)/10;UI.P1&&UI.P1(S.Q.P1);}}
+  redrawLogs();if(S.step===3)schedule();
+}
+function updatePick(){$('#pickTop').classList.toggle('on',S.pick==='top');$('#pickBase').classList.toggle('on',S.pick==='base');LV.in.c.style.cursor=S.pick?'crosshair':'grab';}
+function fitView(a,b){const D=S.W.depth,lo=D[0],hi=D[D.length-1];S.view.d0=Math.max(lo,a);S.view.d1=Math.min(hi,b);redrawLogs();}
+function fitZone(){const Z=S.zone;if(!(Z.top<Z.base))return;const t=Z.base-Z.top;fitView(Z.top-t*.8,Z.base+t*.8);}
+function suggestSand(silent){
+  const W=S.W,N=W.N,D=W.depth,dz=(D[N-1]-D[0])/(N-1)*S.dm,gap=Math.ceil(3/dz);
+  const sandy=new Uint8Array(N);for(let i=0;i<N;i++)sandy[i]=(W.VSH[i]<S.Q.vshCut&&W.PHIE[i]>0.08)?1:0;
+  const runs=[];let a=-1,last=-1;
+  for(let i=0;i<N;i++){if(sandy[i]){if(a<0)a=i;else if(i-last>gap){runs.push([a,last]);a=i;}last=i;}}
+  if(a>=0)runs.push([a,last]);
+  let best=null,bs=0;
+  for(const[i,j]of runs){const thk=(D[j]-D[i])*S.dm;if(thk<3)continue;let sw=0,c=0;for(let k=i;k<=j;k++)if(fin(W.SW[k])){sw+=W.SW[k];c++;}
+    const score=thk*(1.5-(c?sw/c:1));if(score>bs){bs=score;best=[i,j];}}
+  if(!best){if(!silent)alert('No clean sand interval found with the current Vsh cut-off.');return;}
+  S.zone.top=D[best[0]];S.zone.base=D[best[1]];onZone();fitZone();
+}
+
+/* =====================================================================
+   MODEL  ·  GASSMANN FLUID SUBSTITUTION + STRESS (PRESSURE) EFFECT
+===================================================================== */
+let raf=0;function schedule(){if(raf||!S.W)return;raf=requestAnimationFrame(()=>{raf=0;runModel();renderResults();});}
+function runModel(){
+  const W=S.W,Z=S.zone,Q=S.Q;if(!W||!(Z.top<Z.base)){S.res=null;return;}
+  const N=W.N,D=W.depth,cp=a=>Float64Array.from(a);
+  const R={mask:new Uint8Array(N),mvp:cp(W.VP),mvs:cp(W.VS),mrho:cp(W.RHOB),msw:cp(W.SW),msg:new Float64Array(N),
+           fvp:cp(W.VP),fvs:cp(W.VS),frho:cp(W.RHOB),pvp:cp(W.VP),pvs:cp(W.VS),prho:cp(W.RHOB)};
+  const i0=lb(D,Z.top),i1=Math.min(N-1,lb(D,Z.base));
+  const mid=(Z.top+Z.base)/2*S.dm,Pov=Q.ovGrad*mid/1000,P1=Q.P1,P2=Q.P1+Q.dP;
+  const Pe1=Math.max(1,Pov-P1),Pe2=Math.max(0.5,Pov-P2);
+  const fK=Pe=>1-Q.aK*Math.exp(-Pe/Q.Pc),fM=Pe=>1-Q.aMu*Math.exp(-Pe/Q.Pc);
+  const kr=fK(Pe2)/fK(Pe1),mr=fM(Pe2)/fM(Pe1);
+  const fl1=fluidProps(P1,Q),fl2=fluidProps(P2,Q);
+  const mk=()=>({vp:0,vs:0,rho:0,ip:0,is:0,vpvs:0}),sums={base:mk(),comb:mk(),fl:mk(),pr:mk()};
+  const add=(o,vp,vs,r)=>{o.vp+=vp;o.vs+=vs;o.rho+=r;o.ip+=vp*r;o.is+=vs*r;o.vpvs+=vp/vs;};
+  let n=0,msw1=0,msw2=0,msg1=0,msg2=0;
+  for(let i=i0;i<=i1;i++){
+    const vp=W.VP[i],vs=W.VS[i],rho=W.RHOB[i],phi=W.PHIE[i],vsh=W.VSH[i],sw0=W.SW[i];
+    if(!(fin(vp)&&fin(vs)&&fin(rho)&&fin(phi)&&fin(vsh)&&fin(sw0)))continue;
+    if(phi<0.01||vsh>Q.vshCut)continue;
+    const K0=vrhK(vsh,Q.Kq,Q.Kc),s1=clamp(sw0,0,1),hc=1-s1,sg1=Q.hc==='gas'?hc:0,so1=hc-sg1;
+    const[Kf1,rf1]=mixFluid(fl1,s1,so1,sg1,Q);
+    const sw2=clamp(s1+Q.dSw,0,1),sg2=clamp(sg1+Q.dSg,0,1-sw2),so2=Math.max(0,1-sw2-sg2);
+    const run=(fl,sw,so,sg,k,m)=>{const[Kf,rf]=mixFluid(fl,sw,so,sg,Q);return frmCore(vp,vs,rho*1000,phi,K0,Kf1,rf1,Kf,rf,k,m);};
+    const c=run(fl2,sw2,so2,sg2,kr,mr),f=run(fl1,sw2,so2,sg2,1,1),p=run(fl2,s1,so1,sg1,kr,mr);
+    if(!c||!f||!p)continue;
+    R.mask[i]=1;n++;
+    R.mvp[i]=c.vp;R.mvs[i]=c.vs;R.mrho[i]=c.rho;R.msw[i]=sw2;R.msg[i]=sg2;
+    R.fvp[i]=f.vp;R.fvs[i]=f.vs;R.frho[i]=f.rho;R.pvp[i]=p.vp;R.pvs[i]=p.vs;R.prho[i]=p.rho;
+    add(sums.base,vp,vs,rho);add(sums.comb,c.vp,c.vs,c.rho);add(sums.fl,f.vp,f.vs,f.rho);add(sums.pr,p.vp,p.vs,p.rho);
+    msw1+=s1;msw2+=sw2;msg1+=sg1;msg2+=sg2;
+  }
+  R.ipB=mulA(W.VP,W.RHOB);R.isB=mulA(W.VS,W.RHOB);R.vrB=W.VP.map((v,i)=>v/W.VS[i]);
+  R.ipM=mulA(R.mvp,R.mrho);R.isM=mulA(R.mvs,R.mrho);R.vrM=R.mvp.map((v,i)=>v/R.mvs[i]);
+  R.dIp=R.ipB.map((v,i)=>(R.ipM[i]-v)/v*100);
+  const avg=o=>{const r={};for(const k in o)r[k]=o[k]/n;return r;};
+  R.st={n};
+  if(n){R.st.base=avg(sums.base);R.st.comb=avg(sums.comb);R.st.fl=avg(sums.fl);R.st.pr=avg(sums.pr);
+    const dl=(a,b)=>{const r={};for(const k in a)r[k]=(b[k]-a[k])/a[k]*100;return r;};
+    R.dl={comb:dl(R.st.base,R.st.comb),fl:dl(R.st.base,R.st.fl),pr:dl(R.st.base,R.st.pr)};
+    R.sat={sw1:msw1/n,sw2:msw2/n,sg1:msg1/n,sg2:msg2/n};
+    const m1=mixFluid(fl1,R.sat.sw1,1-R.sat.sw1-R.sat.sg1,R.sat.sg1,Q),m2=mixFluid(fl2,R.sat.sw2,Math.max(0,1-R.sat.sw2-R.sat.sg2),R.sat.sg2,Q);
+    R.mix={b:m1,m:m2};}
+  R.fl1=fl1;R.fl2=fl2;R.Pe1=Pe1;R.Pe2=Pe2;R.Pov=Pov;R.P2=P2;R.kr=kr;R.mr=mr;
+  S.res=R;R.syn=makeSyn(R);
+}
+
+/* =====================================================================
+   SYNTHETICS  ·  RICKER WAVELET, AKI-RICHARDS, TIME-DEPTH FROM SONIC
+===================================================================== */
+function ricker(f,dt,len=128){const h=Math.round(len/2/dt),w=new Float64Array(2*h+1);for(let k=-h;k<=h;k++){const a=Math.PI*f*k*dt/1000;w[k+h]=(1-2*a*a)*Math.exp(-a*a);}return w;}
+function conv(rc,w){const n=rc.length,h=(w.length-1)>>1,o=new Float64Array(n);for(let j=0;j<n;j++){const r=rc[j];if(!r)continue;for(let k=0;k<w.length;k++){const q=j+k-h;if(q>=0&&q<n)o[q]+=r*w[k];}}return o;}
+function aki(a1,b1,r1,a2,b2,r2,th){
+  const a=(a1+a2)/2,b=(b1+b2)/2,r=(r1+r2)/2,da=a2-a1,db=b2-b1,dr=r2-r1;
+  const s1=Math.sin(th),s2=a2/a1*s1;if(s2>=1)return 0;
+  const tm=(th+Math.asin(s2))/2,p=s1/a1,p2=p*p*b*b;
+  return 0.5*(1-4*p2)*dr/r+0.5/Math.pow(Math.cos(tm),2)*da/a-4*p2*db/b;
+}
+function twt(D,vp,dm){const N=D.length,t=new Float64Array(N);let s=0;const c=Math.min(N,50);for(let i=0;i<c;i++)s+=vp[i];
+  t[0]=2000*D[0]*dm/(s/c);for(let i=1;i<N;i++)t[i]=t[i-1]+2000*(D[i]-D[i-1])*dm/(0.5*(vp[i]+vp[i-1]));return t;}
+function synthOne(t,vp,vs,rho,ang,grid,wav){
+  const rc=new Float64Array(grid.n),th=ang*Math.PI/180,tmax=grid.t0+grid.dt*(grid.n-1);
+  for(let i=0;i<vp.length-1;i++){const tm=0.5*(t[i]+t[i+1]);if(tm<grid.t0||tm>tmax)continue;
+    rc[Math.round((tm-grid.t0)/grid.dt)]+=aki(vp[i],vs[i],rho[i],vp[i+1],vs[i+1],rho[i+1],th);}
+  return{rc,tr:conv(rc,wav)};
+}
+function makeSyn(R){
+  const W=S.W,Q=S.Q,dm=S.dm,D=W.depth,N=W.N;
+  const vpB=fillNaN(W.VP,3000),vsB=fillNaN(W.VS,1500),rB=fillNaN(W.RHOB,2.3),vpM=fillNaN(R.mvp,3000),vsM=fillNaN(R.mvs,1500),rM=fillNaN(R.mrho,2.3);
+  const tB=twt(D,vpB,dm),tM=Q.ts?twt(D,vpM,dm):tB;
+  const iT=lb(D,S.zone.top),iBs=Math.min(N-1,lb(D,S.zone.base));
+  const dt=0.5,t0=tB[iT]-120,t1=tB[iBs]+220,n=Math.ceil((t1-t0)/dt)+1,grid={t0,t1,dt,n},wav=ricker(Q.freq,dt);
+  const b=synthOne(tB,vpB,vsB,rB,Q.ang,grid,wav),m=synthOne(tM,vpM,vsM,rM,Q.ang,grid,wav),diff=b.tr.map((v,k)=>m.tr[k]-v);
+  const w0=Math.max(0,Math.round((tB[iT]-30-t0)/dt)),w1=Math.min(n-1,Math.round((tB[iBs]+60-t0)/dt));
+  let sa=0,sb=0,sd=0,c=0,pk=0,pkd=0;
+  for(let k=w0;k<=w1;k++){sa+=b.tr[k]**2;sb+=m.tr[k]**2;sd+=diff[k]**2;c++;pk=Math.max(pk,Math.abs(b.tr[k]));pkd=Math.max(pkd,Math.abs(diff[k]));}
+  const nrms=c?200*Math.sqrt(sd/c)/(Math.sqrt(sa/c)+Math.sqrt(sb/c)+1e-12):0;
+  return{grid,wav,tB,tM,vpB,vpM,vsB,vsM,rB,rM,b,m,diff,nrms,pk,pkd,dtBase:tM[iBs]-tB[iBs],tTop:tB[iT],tBase:tB[iBs],tBaseM:tM[iBs],iT,iBs};
+}
+function wiggle(g,tr,grid,cx,half,scale,yOf,fill){
+  g.beginPath();g.moveTo(cx,yOf(grid.t0));
+  for(let k=0;k<tr.length;k++)g.lineTo(cx+clamp(Math.max(tr[k]*scale,0),0,half),yOf(grid.t0+k*grid.dt));
+  g.lineTo(cx,yOf(grid.t1));g.closePath();g.fillStyle=fill;g.fill();
+  g.beginPath();for(let k=0;k<tr.length;k++){const x=cx+clamp(tr[k]*scale,-half,half),y=yOf(grid.t0+k*grid.dt);k?g.lineTo(x,y):g.moveTo(x,y);}
+  g.strokeStyle='#111';g.lineWidth=.8;g.stroke();
+}
+function zoneLines(g,sy,yOf,x0,x1,mon){
+  const yt=yOf(sy.tTop),yb=yOf(sy.tBase);
+  g.fillStyle='rgba(250,204,21,.14)';g.fillRect(x0,yt,x1-x0,yb-yt);
+  g.strokeStyle='#dc2626';g.lineWidth=2;g.beginPath();g.moveTo(x0,yt);g.lineTo(x1,yt);g.moveTo(x0,yb);g.lineTo(x1,yb);g.stroke();
+  if(mon){g.setLineDash([5,3]);g.lineWidth=1.3;const ym=yOf(sy.tBaseM);g.beginPath();g.moveTo(x0,ym);g.lineTo(x1,ym);g.stroke();g.setLineDash([]);}
+}
+function drawSynth(){
+  const R=S.res;if(!R||!R.syn)return;const sy=R.syn,gr=sy.grid;
+  const cv=$('#cSyn');if(!cv.clientWidth)return;const{g,W,H}=prep(cv);
+  const L=62,T=50,B=16,Rm=6,n=6,pw=(W-L-Rm)/n,ph=H-T-B,yOf=t=>T+(t-gr.t0)/(gr.t1-gr.t0)*ph;
+  const titles=['Ip · base / monitor','Reflectivity · base','Reflectivity · monitor','Synthetic · base','Synthetic · monitor','Difference ×'+S.Q.gain];
+  g.font='bold 11px '+SANS;g.textAlign='center';g.fillStyle='#111';
+  titles.forEach((t,k)=>{g.fillText(t,L+k*pw+pw/2,T-20);});
+  g.font='10px '+MONO;g.fillStyle='#555';g.fillText('TWT ms',L/2,T-20);
+  const tk=niceTicks(gr.t0,gr.t1,14);
+  tk.forEach(t=>{const y=yOf(t);g.strokeStyle='#ececE6';g.beginPath();g.moveTo(L,y);g.lineTo(W-Rm,y);g.stroke();g.fillStyle='#111';g.textAlign='right';g.font='11px '+MONO;g.fillText(t.toFixed(0),L-8,y+4);});
+  for(let k=0;k<n;k++){g.strokeStyle='#111';g.lineWidth=1;g.strokeRect(L+k*pw+.5,T+.5,pw-1,ph);}
+  // Ip in time
+  let lo=1e99,hi=-1e99;
+  for(let i=0;i<sy.tB.length;i++){if(sy.tB[i]<gr.t0||sy.tB[i]>gr.t1)continue;const a=sy.vpB[i]*sy.rB[i],b=sy.vpM[i]*sy.rM[i];lo=Math.min(lo,a,b);hi=Math.max(hi,a,b);}
+  if(!(hi>lo)){lo=0;hi=1;}const pd=(hi-lo)*.08;lo-=pd;hi+=pd;
+  g.save();g.beginPath();g.rect(L,T,pw,ph);g.clip();
+  const ipl=(t,vp,r,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();let s=false;for(let i=0;i<t.length;i++){if(t[i]<gr.t0||t[i]>gr.t1)continue;const x=L+(vp[i]*r[i]-lo)/(hi-lo)*pw,y=yOf(t[i]);s?g.lineTo(x,y):(g.moveTo(x,y),s=true);}g.stroke();};
+  ipl(sy.tB,sy.vpB,sy.rB,'#1d4ed8',1.3);ipl(sy.tM,sy.vpM,sy.rM,'#dc2626',1.3);g.restore();
+  g.font='10px '+MONO;g.fillStyle='#444';g.textAlign='left';g.fillText(fmt(lo,0),L+3,T+ph-4);g.textAlign='right';g.fillText(fmt(hi,0),L+pw-3,T+ph-4);
+  // reflectivity sticks
+  let rmax=1e-9;for(const q of[sy.b.rc,sy.m.rc])for(let k=0;k<q.length;k++)rmax=Math.max(rmax,Math.abs(q[k]));
+  [[sy.b.rc,1,'#1d4ed8'],[sy.m.rc,2,'#dc2626']].forEach(([rc,col,color])=>{const cx=L+col*pw+pw/2,half=pw*.45;g.save();g.beginPath();g.rect(L+col*pw,T,pw,ph);g.clip();
+    g.strokeStyle='#bbb';g.beginPath();g.moveTo(cx,T);g.lineTo(cx,T+ph);g.stroke();g.strokeStyle=color;g.lineWidth=1;g.beginPath();
+    for(let k=0;k<rc.length;k++){if(!rc[k])continue;const y=yOf(gr.t0+k*gr.dt);g.moveTo(cx,y);g.lineTo(cx+clamp(rc[k]/rmax*half,-half,half),y);}g.stroke();g.restore();});
+  // wiggles
+  const amax=Math.max(sy.pk,1e-9),half=pw*.46,sc=half/Math.max(amax*1.05,1e-9);
+  [[sy.b.tr,3,'rgba(29,78,216,.75)',1],[sy.m.tr,4,'rgba(220,38,38,.75)',1],[sy.diff,5,'rgba(4,120,87,.8)',S.Q.gain]].forEach(([tr,col,fill,gain])=>{
+    g.save();g.beginPath();g.rect(L+col*pw,T,pw,ph);g.clip();wiggle(g,tr,gr,L+col*pw+pw/2,half,sc*gain,yOf,fill);g.restore();});
+  zoneLines(g,sy,yOf,L,W-Rm,false);
+  g.setLineDash([5,3]);g.strokeStyle='#dc2626';g.lineWidth=1.3;const ym=yOf(sy.tBaseM);
+  g.beginPath();g.moveTo(L+2*pw,ym);g.lineTo(L+3*pw,ym);g.moveTo(L+4*pw,ym);g.lineTo(L+n*pw,ym);g.stroke();g.setLineDash([]);
+  g.font='bold 10px '+MONO;g.fillStyle='#dc2626';g.textAlign='left';g.fillText('TOP',L+3,yOf(sy.tTop)-3);g.fillText('BASE  Δt='+fmt(sy.dtBase,2)+' ms',L+3,yOf(sy.tBase)+12);
+}
+function drawGathers(){
+  const R=S.res;if(!R||!R.syn)return;const sy=R.syn,gr=sy.grid,Q=S.Q,wav=sy.wav;
+  const cv=$('#cGath');if(!cv.clientWidth)return;const{g,W,H}=prep(cv);
+  const angs=[0,5,10,15,20,25,30,35,40],gb=[],gm=[],gd=[];
+  angs.forEach(a=>{const b=synthOne(sy.tB,sy.vpB,sy.vsB,sy.rB,a,gr,wav).tr,m=synthOne(sy.tM,sy.vpM,sy.vsM,sy.rM,a,gr,wav).tr;gb.push(b);gm.push(m);gd.push(b.map((v,k)=>m[k]-v));});
+  const L=62,T=50,B=28,Rm=6,pw=(W-L-Rm)/3,ph=H-T-B,yOf=t=>T+(t-gr.t0)/(gr.t1-gr.t0)*ph;
+  let amax=1e-9;gb.concat(gm).forEach(tr=>tr.forEach(v=>{amax=Math.max(amax,Math.abs(v));}));
+  const dx=pw/angs.length,half=dx*0.9,sc=half/amax;
+  g.font='10px '+MONO;g.fillStyle='#555';g.textAlign='center';g.fillText('TWT ms',L/2,T-20);
+  niceTicks(gr.t0,gr.t1,14).forEach(t=>{const y=yOf(t);g.strokeStyle='#ececE6';g.lineWidth=1;g.beginPath();g.moveTo(L,y);g.lineTo(W-Rm,y);g.stroke();
+    g.fillStyle='#111';g.textAlign='right';g.font='11px '+MONO;g.fillText(t.toFixed(0),L-8,y+4);});
+  [[gb,'Baseline · angle gather','rgba(29,78,216,.75)',1],[gm,'Monitor · angle gather','rgba(220,38,38,.75)',1],
+   [gd,'Difference × '+Q.gain,'rgba(4,120,87,.8)',Q.gain]].forEach(([G,title,fill,gain],s)=>{
+    const x0=L+s*pw;
+    g.strokeStyle='#111';g.lineWidth=1;g.strokeRect(x0+.5,T+.5,pw-1,ph);
+    g.fillStyle='#111';g.font='bold 11px '+SANS;g.textAlign='center';g.fillText(title,x0+pw/2,T-20);
+    G.forEach((tr,k)=>{const cx=x0+dx*(k+.5);g.save();g.beginPath();g.rect(x0,T,pw,ph);g.clip();wiggle(g,tr,gr,cx,half,sc*gain,yOf,fill);g.restore();
+      g.fillStyle='#444';g.font='10px '+MONO;g.textAlign='center';g.fillText(angs[k]+'°',cx,T+ph+14);});
+    zoneLines(g,sy,yOf,x0,x0+pw,s>0);
+  });
+  g.fillStyle='#555';g.font='10px '+MONO;g.textAlign='center';g.fillText('incidence angle (Aki–Richards, interface-averaged)',L+1.5*pw,H-4);
+}
+
+/* =====================================================================
+   QC CROSSPLOTS
+===================================================================== */
+function colSpec(mode){
+  const W=S.W,R=S.res,Z=S.zone;
+  switch(mode){
+    case'SW':return{name:'sw',lo:0,hi:1,b:W.SW,m:R.msw,label:'Sw'};
+    case'PHIE':return{name:'phi',lo:0,hi:0.35,b:W.PHIE,m:W.PHIE,label:'PHIE'};
+    case'GR':if(W.GR&&S.gr)return{name:'vsh',lo:S.gr.min,hi:S.gr.max,b:W.GR,m:W.GR,label:'GR'};return colSpec('VSH');
+    case'DEPTH':return{name:'depth',lo:Z.top,hi:Z.base,b:W.depth,m:W.depth,label:'Depth'};
+    default:return{name:'vsh',lo:0,hi:1,b:W.VSH,m:W.VSH,label:'Vsh'};
+  }
+}
+function scatter(cv,o){
+  if(!cv||!cv.clientWidth)return;
+  const{g,W,H}=prep(cv),L=58,T=28,B=42,Rm=o.cbar?72:16,pw=W-L-Rm,ph=H-T-B;
+  let xl=Infinity,xh=-Infinity,yl=Infinity,yh=-Infinity;
+  for(const ly of o.layers){
+    if(ly.soft){const xs=[],ys=[];for(const i of ly.ids){if(fin(ly.x[i])&&fin(ly.y[i])){xs.push(ly.x[i]);ys.push(ly.y[i]);}}
+      if(xs.length>5){xl=Math.min(xl,quant(xs,.02));xh=Math.max(xh,quant(xs,.98));yl=Math.min(yl,quant(ys,.02));yh=Math.max(yh,quant(ys,.98));}}
+    else for(const i of ly.ids){const x=ly.x[i],y=ly.y[i];if(fin(x)&&fin(y)){if(x<xl)xl=x;if(x>xh)xh=x;if(y<yl)yl=y;if(y>yh)yh=y;}}
+  }
+  g.fillStyle='#111';g.font='bold 12px '+SANS;g.textAlign='left';g.fillText(o.title,L,16);
+  if(!fin(xl)||!fin(yl)){g.font='12px '+SANS;g.fillStyle='#777';g.fillText('No data',L+10,T+30);return;}
+  if(o.zero){xl=Math.min(xl,0);xh=Math.max(xh,0);yl=Math.min(yl,0);yh=Math.max(yh,0);}
+  const px=(xh-xl||1)*.07,py=(yh-yl||1)*.07;xl-=px;xh+=px;yl-=py;yh+=py;
+  const X=v=>L+(v-xl)/(xh-xl)*pw,Y=v=>T+ph-(v-yl)/(yh-yl)*ph;
+  g.lineWidth=1;g.font='10px '+MONO;
+  niceTicks(xl,xh,6).forEach(t=>{const x=X(t);g.strokeStyle='#ecece6';g.beginPath();g.moveTo(x,T);g.lineTo(x,T+ph);g.stroke();g.fillStyle='#333';g.textAlign='center';g.fillText(sm(t),x,T+ph+14);});
+  niceTicks(yl,yh,6).forEach(t=>{const y=Y(t);g.strokeStyle='#ecece6';g.beginPath();g.moveTo(L,y);g.lineTo(L+pw,y);g.stroke();g.fillStyle='#333';g.textAlign='right';g.fillText(sm(t),L-5,y+3);});
+  g.save();g.beginPath();g.rect(L,T,pw,ph);g.clip();
+  if(o.zero){g.strokeStyle='#888';g.setLineDash([4,3]);g.beginPath();g.moveTo(X(0),T);g.lineTo(X(0),T+ph);g.moveTo(L,Y(0));g.lineTo(L+pw,Y(0));g.stroke();g.setLineDash([]);}
+  (o.curves||[]).forEach(c=>{g.strokeStyle=c.color;g.lineWidth=1.4;g.setLineDash(c.dash||[]);g.beginPath();
+    for(let k=0;k<=60;k++){const x=xl+(xh-xl)*k/60,y=c.f(x);k?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y));}g.stroke();g.setLineDash([]);});
+  if(o.vec){const v=o.vec,stp=Math.max(1,Math.ceil(v.ids.length/400));g.strokeStyle='rgba(15,23,42,.28)';g.lineWidth=1;g.beginPath();
+    for(let k=0;k<v.ids.length;k+=stp){const i=v.ids[k];if(!(fin(v.xa[i])&&fin(v.ya[i])&&fin(v.xb[i])&&fin(v.yb[i])))continue;g.moveTo(X(v.xa[i]),Y(v.ya[i]));g.lineTo(X(v.xb[i]),Y(v.yb[i]));}g.stroke();}
+  for(const ly of o.layers){
+    const r=ly.r||2.5;g.lineWidth=.8;
+    for(const i of ly.ids){const xv=ly.x[i],yv=ly.y[i];if(!fin(xv)||!fin(yv))continue;
+      const x=X(xv),y=Y(yv);g.fillStyle=typeof ly.col==='function'?ly.col(i):ly.col;
+      if(ly.shape==='s'){g.fillRect(x-r,y-r,2*r,2*r);}
+      else if(ly.shape==='d'){g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.closePath();g.fill();g.strokeStyle=ly.edge||'#111';g.stroke();}
+      else{g.beginPath();g.arc(x,y,r,0,6.2832);g.fill();}}
+  }
+  g.restore();
+  g.strokeStyle='#111';g.lineWidth=1;g.strokeRect(L+.5,T+.5,pw-1,ph);
+  g.fillStyle='#111';g.font='11px '+SANS;g.textAlign='center';g.fillText(o.xl,L+pw/2,H-6);
+  g.save();g.translate(13,T+ph/2);g.rotate(-Math.PI/2);g.fillText(o.yl,0,0);g.restore();
+  (o.curves||[]).forEach((c,k)=>{g.fillStyle=c.color;g.font='10px '+MONO;g.textAlign='left';g.fillText('— '+c.label,L+8,T+ph-8-k*13);});
+  (o.legend||[]).forEach((l,k)=>{g.fillStyle=l[0];g.font='bold 10px '+MONO;g.textAlign='left';g.fillText('■ '+l[1],L+8,T+14+k*13);});
+  if(o.cbar){const c=o.cbar,x=W-Rm+18,y0=T+14,h=ph*.7;
+    for(let k=0;k<h;k++){g.fillStyle=cmap(c.name,1-k/h);g.fillRect(x,y0+k,12,1.5);}
+    g.strokeStyle='#111';g.strokeRect(x+.5,y0+.5,12,h);g.fillStyle='#111';g.font='10px '+MONO;g.textAlign='left';
+    g.fillText(sm(c.hi),x+16,y0+8);g.fillText(sm(c.lo),x+16,y0+h);g.font='bold 11px '+SANS;g.fillText(c.label,x,y0-5);}
+}
+function drawXplots(){
+  const W=S.W,R=S.res;if(!R||!R.st.n)return;
+  const mode=$('#cby').value,vec=$('#vec').checked,inz=[],out=[];
+  for(let i=0;i<W.N;i++){if(R.mask[i])inz.push(i);else out.push(i);}
+  const pc=(a,b)=>{const o=new Float64Array(a.length);for(let i=0;i<o.length;i++)o[i]=(b[i]-a[i])/a[i]*100;return o;};
+  const std=(id,title,xl,yl,xb,xm,yb,ym,auto,curves)=>{
+    const c=colSpec(mode==='auto'?auto:mode),tt=v=>(v-c.lo)/(c.hi-c.lo||1);
+    scatter($('#'+id),{title,xl,yl,curves,cbar:c,
+      layers:[{x:xb,y:yb,ids:out,col:'#cfcfc8',shape:'s',r:1.2,soft:true},
+              {x:xb,y:yb,ids:inz,col:i=>cmap(c.name,tt(c.b[i])),shape:'c',r:2.6},
+              {x:xm,y:ym,ids:inz,col:i=>cmap(c.name,tt(c.m[i])),shape:'d',r:3.6}],
+      vec:vec?{xa:xb,ya:yb,xb:xm,yb:ym,ids:inz}:null});
+  };
+  std('xp0','Ip vs Vp/Vs','Ip (m/s·g/cc)','Vp/Vs',R.ipB,R.ipM,R.vrB,R.vrM,'SW');
+  std('xp1','Vp vs Vs','Vp (m/s)','Vs (m/s)',W.VP,R.mvp,W.VS,R.mvs,'VSH',
+      [{f:x=>0.8621*x-1172.4,color:'#92400e',label:'Castagna mudrock',dash:[6,4]},{f:x=>0.8042*x-855.9,color:'#a16207',label:'Castagna sandstone',dash:[6,4]}]);
+  std('xp2','Ip vs Is','Ip (m/s·g/cc)','Is (m/s·g/cc)',R.ipB,R.ipM,R.isB,R.isM,'PHIE');
+  std('xp3','Vp vs density','Vp (m/s)','Density (g/cc)',W.VP,R.mvp,W.RHOB,R.mrho,'SW',
+      [{f:x=>0.31*Math.pow(x,0.25),color:'#92400e',label:'Gardner',dash:[6,4]}]);
+  // mechanism plot: dVp% vs dVs%
+  const dVpF=pc(W.VP,R.fvp),dVsF=pc(W.VS,R.fvs),dVpP=pc(W.VP,R.pvp),dVsP=pc(W.VS,R.pvs),dVpC=pc(W.VP,R.mvp),dVsC=pc(W.VS,R.mvs);
+  scatter($('#xp4'),{title:'Mechanism · ΔVp % vs ΔVs %',xl:'ΔVp (%)',yl:'ΔVs (%)',zero:true,
+    legend:[['#2563eb','fluid only'],['#ea580c','pressure only'],['#111827','combined']],
+    layers:[{x:dVpF,y:dVsF,ids:inz,col:'#2563eb',shape:'c',r:2.6},{x:dVpP,y:dVsP,ids:inz,col:'#ea580c',shape:'c',r:2.6},
+            {x:dVpC,y:dVsC,ids:inz,col:'#111827',shape:'d',r:3.4,edge:'#fff'}]});
+  const c5=colSpec(mode==='auto'?'SW':mode),t5=v=>(v-c5.lo)/(c5.hi-c5.lo||1);
+  scatter($('#xp5'),{title:'ΔIp % vs porosity',xl:'PHIE (v/v)',yl:'ΔIp (%)',zero:true,cbar:c5,
+    layers:[{x:W.PHIE,y:R.dIp,ids:inz,col:i=>cmap(c5.name,t5(c5.b[i])),shape:'c',r:3}]});
+}
+
+/* =====================================================================
+   RESULTS · KPIs, WAVELET, SUMMARY, EXPORT
+===================================================================== */
+const sg=(v,d=1)=>fin(v)?(v>0?'+':'')+v.toFixed(d):'–';
+function renderKPI(){
+  const R=S.res,Q=S.Q,box=$('#kpi');
+  if(!R){box.innerHTML='<div class="empty">Set a valid target zone in step 2 first.</div>';return false;}
+  if(!R.st.n){box.innerHTML='<div class="empty">No reservoir samples in the zone pass the filters (Vsh cut-off, porosity &gt; 1%, valid Vp/Vs/density). Raise the Vsh cut-off or move the zone.</div>';return false;}
+  const sy=R.syn,d=R.dl,ratio=sy.nrms/Math.max(Q.nrms,.1),cls=ratio>=2?'good':ratio>=1?'warn':'bad',
+        txt=ratio>=2?'Detectable':ratio>=1?'Marginal':'Below noise';
+  const k=(c,l,v,s)=>'<div class="kpi '+c+'"><span>'+l+'</span><b>'+v+'</b><i>'+s+'</i></div>';
+  box.innerHTML=
+    k('','ΔIp',sg(d.comb.ip)+'%','fluid '+sg(d.fl.ip)+'% · stress '+sg(d.pr.ip)+'%')+
+    k('','ΔVp',sg(d.comb.vp)+'%','fluid '+sg(d.fl.vp)+'% · stress '+sg(d.pr.vp)+'%')+
+    k('','ΔVs',sg(d.comb.vs)+'%','fluid '+sg(d.fl.vs)+'% · stress '+sg(d.pr.vs)+'%')+
+    k('','ΔVp/Vs',sg(d.comb.vpvs)+'%','fluid '+sg(d.fl.vpvs)+'% · stress '+sg(d.pr.vpvs)+'%')+
+    k('','Time shift @ base',sg(sy.dtBase,2)+' ms',Q.ts?'two-way time':'time-shift switched off')+
+    k('','Signal NRMS',fmt(sy.nrms,1)+'%','repeatability noise '+fmt(Q.nrms,0)+'%')+
+    k(cls,'4D verdict',txt,'signal / noise ≈ '+fmt(ratio,1)+'×')+
+    k('','Effective stress',fmt(R.Pe1,1)+' → '+fmt(R.Pe2,1),'MPa · '+R.st.n+' samples');
+  return true;
+}
+function drawWavelet(){
+  const cv=$('#cWav');if(!cv||!cv.clientWidth||!S.res)return;
+  const{g,W,H}=prep(cv),w=ricker(S.Q.freq,0.5);
+  g.strokeStyle='#bbb';g.lineWidth=1;g.beginPath();g.moveTo(0,H/2);g.lineTo(W,H/2);g.stroke();
+  g.strokeStyle='#111';g.lineWidth=1.4;g.beginPath();
+  for(let k=0;k<w.length;k++){const x=k/(w.length-1)*W,y=H/2-w[k]*(H/2-8);k?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
+  g.fillStyle='#555';g.font='10px '+MONO;g.textAlign='left';g.fillText('Ricker '+S.Q.freq+' Hz',4,11);g.textAlign='right';g.fillText('±64 ms',W-4,H-4);
+  const R=S.res;if(R.st&&R.st.n){const lam4=R.st.base.vp/(4*S.Q.freq),thk=(S.zone.base-S.zone.top)*S.dm;
+    $('#synTxt').innerHTML='θ = '+S.Q.ang+'° · tuning thickness λ/4 ≈ <b>'+fmt(lam4,0)+' m</b> vs zone <b>'+fmt(thk,0)+' m</b>'+
+      (thk<lam4?' → <span style="color:#b45309">thin bed: top and base reflections interfere, amplitudes are tuned</span>':' → zone is resolved')+
+      '<br>Dashed red lines mark the zone base in monitor time; the offset is the velocity-change time shift.';}
+}
+function renderSummary(){
+  const R=S.res,box=$('#sumBox');
+  if(!R||!R.st.n){box.innerHTML='<div class="empty">No results yet.</div>';return;}
+  const rows=[['Vp (m/s)','vp',0],['Vs (m/s)','vs',0],['Density (g/cc)','rho',3],['Ip (m/s·g/cc)','ip',0],['Is (m/s·g/cc)','is',0],['Vp/Vs','vpvs',3]],st=R.st,d=R.dl;
+  let h='<h2>Zone-average response · '+st.n+' reservoir samples · '+fmt(S.zone.top,1)+'–'+fmt(S.zone.base,1)+' '+S.du+'</h2>'+
+    '<table class="sum"><tr><th>Property</th><th>Baseline</th><th>Fluid only</th><th>Pressure only</th><th>Combined</th><th>Δ% fluid</th><th>Δ% pressure</th><th>Δ% combined</th></tr>';
+  rows.forEach(([n,k,dec])=>{h+='<tr><td>'+n+'</td><td class="n">'+fmt(st.base[k],dec)+'</td><td class="n">'+fmt(st.fl[k],dec)+'</td><td class="n">'+fmt(st.pr[k],dec)+'</td><td class="n">'+fmt(st.comb[k],dec)+
+    '</td><td class="n">'+sg(d.fl[k],2)+'</td><td class="n">'+sg(d.pr[k],2)+'</td><td class="n"><b>'+sg(d.comb[k],2)+'</b></td></tr>';});
+  h+='</table>';
+  const f1=R.fl1,f2=R.fl2,fr=(n,a,b)=>'<tr><td>'+n+'</td><td class="n">'+fmt(a.K,3)+'</td><td class="n">'+fmt(a.rho,3)+'</td><td class="n">'+fmt(b.K,3)+'</td><td class="n">'+fmt(b.rho,3)+'</td></tr>';
+  h+='<h2 style="margin-top:18px">Fluid properties (Batzle &amp; Wang)</h2><table class="sum"><tr><th>Fluid</th><th>K base (GPa)</th><th>ρ base (g/cc)</th><th>K monitor (GPa)</th><th>ρ monitor (g/cc)</th></tr>'+
+    fr('Brine',f1.b,f2.b)+fr('Oil',f1.o,f2.o)+fr('Gas',f1.g,f2.g)+
+    fr('Mixture (zone avg: Sw '+fmt(R.sat.sw1,2)+' → '+fmt(R.sat.sw2,2)+', Sg '+fmt(R.sat.sg1,2)+' → '+fmt(R.sat.sg2,2)+')',{K:R.mix.b[0],rho:R.mix.b[1]},{K:R.mix.m[0],rho:R.mix.m[1]})+'</table>';
+  h+='<h2 style="margin-top:18px">Stress state</h2><p class="mono">Overburden '+fmt(R.Pov,1)+' MPa · pore pressure '+fmt(S.Q.P1,1)+' → '+fmt(R.P2,1)+' MPa · effective stress '+fmt(R.Pe1,1)+' → '+fmt(R.Pe2,1)+
+    ' MPa · dry-frame scalars: K ×'+fmt(R.kr,3)+', μ ×'+fmt(R.mr,3)+'</p>';
+  const nm={VP:'Vp',VS:'Vs',RHOB:'Density',PHIE:'PHIE',VSH:'Vsh',SW:'Sw'};
+  h+='<h2 style="margin-top:18px">Data provenance</h2><p>'+Object.keys(nm).map(k=>'<span class="badge '+(S.src[k]==='input'?'ok':'warn')+'">'+nm[k]+': '+(S.src[k]==='input'?'measured':S.src[k]||'?')+'</span>').join(' ')+'</p>';
+  if(S.src.VS!=='input')h+='<div class="warnbox">Vs was estimated from Vp, so Vp/Vs and Is changes are driven by the empirical trend, not by measured shear data.</div>';
+  h+='<h2 style="margin-top:18px">Assumptions to keep in mind</h2><ul style="margin:0;padding-left:18px;color:#5b6773;font-size:13px">'+
+    '<li>Gassmann: low-frequency limit, isotropic, homogeneous mineralogy, fully connected pores, fluids in pressure equilibrium (patchy saturation is only crudely covered by the Brie option).</li>'+
+    '<li>Dry-frame moduli are back-calculated from the input logs, so the baseline fluid state is taken from the Sw log.</li>'+
+    '<li>Pressure effect uses an exponential stress-sensitivity law on the dry-frame bulk and shear moduli. The sensitivities (Pc, aK, aμ) should be calibrated to core data when available.</li>'+
+    '<li>Synthetics are 1D convolutional with Aki–Richards reflectivity and the same wavelet for both surveys. Real 4D data adds acquisition and processing noise, geomechanical overburden effects and migration.</li></ul>';
+  box.innerHTML=h;
+}
+function renderResults(){
+  const ok=renderKPI();
+  if(S.tab==='logs'||ok)drawActive();
+}
+function drawActive(){
+  if(S.step!==3)return;
+  switch(S.tab){
+    case'logs':LV.res.draw();break;
+    case'xp':drawXplots();break;
+    case'syn':drawSynth();drawWavelet();break;
+    case'gath':drawGathers();break;
+    case'sum':renderSummary();break;
+  }
+}
+
+/* =====================================================================
+   STEP 3 · CONTROL PANEL
+===================================================================== */
+let QDEF=null;
+function buildCtrl(){
+  const host=$('#ctrl');host.innerHTML='';
+  const grp=t=>{const d=el('div',{class:'cg'});d.append(el('h3',{},t));host.append(d);return d;};
+  const slider=(d,key,label,min,max,step,unit,dec)=>{
+    const out=el('output',{}),inp=el('input',{type:'range',min,max,step});
+    const set=v=>{inp.value=v;out.textContent=(+v).toFixed(dec)+(unit?' '+unit:'');};
+    inp.oninput=()=>{S.Q[key]=parseFloat(inp.value);S.touched[key]=true;set(inp.value);schedule();};
+    set(S.Q[key]);UI[key]=set;
+    d.append(el('div',{class:'sl'},el('label',{},el('span',{},label),out),inp));
+  };
+  const select=(d,key,label,opts)=>{
+    const s=el('select',{onchange:e=>{S.Q[key]=e.target.value;schedule();}},...opts.map(([v,t])=>el('option',{value:v},t)));
+    s.value=S.Q[key];d.append(el('label',{class:'f'},el('span',{},label),s));
+  };
+  let g=grp('Fluid scenario');
+  select(g,'hc','Original hydrocarbon',[['oil','Oil'],['gas','Gas']]);
+  slider(g,'dSw','ΔSw  (+ water in)',-0.5,0.8,0.05,'',2);
+  slider(g,'dSg','ΔSg  (+ gas out)',-0.5,0.5,0.05,'',2);
+  select(g,'mix','Fluid mixing',[['wood','Wood (uniform)'],['brie','Brie (patchy)']]);
+  slider(g,'brie','Brie exponent',1,10,0.5,'',1);
+  g=grp('Pressure scenario');
+  slider(g,'P1','Initial pore pressure',5,80,0.5,'MPa',1);
+  slider(g,'dP','ΔPp  (+ inject / − deplete)',-20,20,0.5,'MPa',1);
+  slider(g,'ovGrad','Overburden gradient',18,26,0.1,'kPa/m',1);
+  g=grp('Rock physics');
+  slider(g,'vshCut','Reservoir Vsh cut-off',0.1,0.8,0.05,'',2);
+  slider(g,'Kq','Quartz K',30,40,0.1,'GPa',1);
+  slider(g,'Kc','Clay K',5,30,0.5,'GPa',1);
+  slider(g,'aK','Stress sens. K  (aK)',0,0.8,0.05,'',2);
+  slider(g,'aMu','Stress sens. μ  (aμ)',0,0.8,0.05,'',2);
+  slider(g,'Pc','Characteristic stress Pc',2,30,0.5,'MPa',1);
+  g=grp('Fluid PVT');
+  slider(g,'T','Temperature',20,200,1,'°C',0);
+  slider(g,'sal','Brine salinity',0,250000,1000,'ppm',0);
+  slider(g,'api','Oil gravity',10,60,1,'°API',0);
+  slider(g,'gor','Solution GOR',0,300,5,'L/L',0);
+  slider(g,'gg','Gas gravity',0.55,1.2,0.01,'',2);
+  g=grp('Seismic');
+  slider(g,'freq','Ricker frequency',10,80,1,'Hz',0);
+  slider(g,'ang','Incidence angle',0,45,1,'°',0);
+  slider(g,'gain','Difference gain',1,10,0.5,'×',1);
+  slider(g,'nrms','Repeatability noise (NRMS)',2,40,1,'%',0);
+  const cb=el('input',{type:'checkbox'});cb.checked=!!S.Q.ts;cb.onchange=()=>{S.Q.ts=cb.checked?1:0;schedule();};
+  g.append(el('label',{class:'f'},el('span',{},'Include time shift'),cb));
+  const r=el('div',{class:'row'},
+    el('button',{class:'btn ghost sm',onclick:()=>goStep(2)},'← Edit zone'),
+    el('button',{class:'btn ghost sm',onclick:()=>{Object.assign(S.Q,QDEF);S.touched={};buildCtrl();onZone();}},'Reset scenario'));
+  host.append(r);
+}
+
+/* =====================================================================
+   NAVIGATION & EVENTS
+===================================================================== */
+function goStep(n){
+  S.step=n;
+  $$('.step').forEach((s,i)=>s.classList.toggle('on',i+1===n));
+  $$('.steps button').forEach((b,i)=>b.classList.toggle('on',i+1===n));
+  if(n===2)requestAnimationFrame(()=>LV.in.draw());
+  if(n===3){if(!UI.built){buildCtrl();UI.built=true;}requestAnimationFrame(()=>{runModel();renderResults();});}
+}
+
+(function init(){
+  S.Q.dP=-3;QDEF=Object.assign({},S.Q);
+  buildParams();
+  LV.in=new LogView($('#cIn'),inputTracks,$('#stIn'));
+  LV.res=new LogView($('#cRes'),resultTracks,$('#stRes'));
+  const _fin=finishBuild;finishBuild=function(r){S.touched={};_fin(r);};
+
+  $$('.steps button').forEach(b=>b.onclick=()=>{if(!b.disabled)goStep(+b.dataset.step);});
+  $('#file').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>loadText(f.name,t));e.target.value='';};
+  const drop=$('#drop');
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('hot');}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('hot');}));
+  drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)f.text().then(t=>loadText(f.name,t));});
+  $('#demoFull').onclick=()=>setRaw('Demo well A (synthetic, full suite)',demoWell(false));
+  $('#demoSparse').onclick=()=>setRaw('Demo well B (synthetic, no density / shear)',demoWell(true));
+  $('#buildBtn').onclick=reviewBuild;
+  $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').classList.remove('on');});
+
+  const zin=(id,k)=>$(id).onchange=e=>{const v=parseFloat(e.target.value);if(fin(v)&&S.W)setEdge(k,v);};
+  zin('#zTop','top');zin('#zBase','base');
+  $('#pickTop').onclick=()=>{S.pick=S.pick==='top'?null:'top';updatePick();};
+  $('#pickBase').onclick=()=>{S.pick=S.pick==='base'?null:'base';updatePick();};
+  $('#suggest').onclick=()=>suggestSand(false);
+  $('#fitAll').onclick=()=>{if(S.W)fitView(S.W.depth[0],S.W.depth[S.W.N-1]);};
+  $('#fitZone').onclick=fitZone;
+  $('#toStep3').onclick=()=>goStep(3);
+
+  $$('#tabs button').forEach(b=>b.onclick=()=>{
+    S.tab=b.dataset.t;
+    $$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+    $$('.pane').forEach(p=>p.classList.toggle('on',p.dataset.p===S.tab));
+    requestAnimationFrame(drawActive);});
+  $('#cby').onchange=drawXplots;$('#vec').onchange=drawXplots;
+
+  $('#csv').onclick=()=>{
+    const R=S.res,W=S.W;if(!R){alert('Nothing to export yet.');return;}
+    const cols=[['DEPTH',W.depth],['IN_ZONE',R.mask],['VP_BASE',W.VP],['VS_BASE',W.VS],['RHOB_BASE',W.RHOB],['PHIE',W.PHIE],['VSH',W.VSH],['SW_BASE',W.SW],
+      ['VP_MON',R.mvp],['VS_MON',R.mvs],['RHOB_MON',R.mrho],['SW_MON',R.msw],['IP_BASE',R.ipB],['IP_MON',R.ipM],['IS_BASE',R.isB],['IS_MON',R.isM],
+      ['VPVS_BASE',R.vrB],['VPVS_MON',R.vrM],['DIP_PCT',R.dIp]];
+    let s=cols.map(c=>c[0]).join(',')+'\n';
+    for(let i=0;i<W.N;i++)s+=cols.map(c=>fin(c[1][i])?(+c[1][i].toFixed(5)):'').join(',')+'\n';
+    const a=el('a',{href:URL.createObjectURL(new Blob([s],{type:'text/csv'})),download:'4d_results.csv'});
+    document.body.append(a);a.click();a.remove();
+  };
+  window.addEventListener('resize',()=>requestAnimationFrame(()=>{if(S.step===2&&S.W)LV.in.draw();else drawActive();}));
+})();
+</script>
+</body>
+</html>
